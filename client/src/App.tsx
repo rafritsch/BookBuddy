@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Books from "@/pages/books";
+import Works from "@/pages/works";
 import Authors from "@/pages/authors";
 import Categories from "@/pages/categories";
 import ReadingSessions from "@/pages/reading-sessions";
@@ -20,6 +21,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Dashboard} />
           <Route path="/books" component={Books} />
+          <Route path="/works" component={Works} />
           <Route path="/authors" component={Authors} />
           <Route path="/categories" component={Categories} />
           <Route path="/reading-sessions" component={ReadingSessions} />

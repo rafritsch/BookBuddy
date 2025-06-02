@@ -5,7 +5,8 @@ import {
   UserPen, 
   Tags, 
   Bookmark, 
-  PieChart 
+  PieChart,
+  FileText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +16,7 @@ export default function Sidebar() {
   const navigation = [
     { name: "Dashboard", href: "/", icon: BarChart3 },
     { name: "Books", href: "/books", icon: Book },
+    { name: "Works", href: "/works", icon: FileText },
     { name: "Authors", href: "/authors", icon: UserPen },
     { name: "Categories", href: "/categories", icon: Tags },
     { name: "Reading Sessions", href: "/reading-sessions", icon: Bookmark },
