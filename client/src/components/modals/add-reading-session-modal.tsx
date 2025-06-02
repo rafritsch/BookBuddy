@@ -158,6 +158,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
                         type="number" 
                         placeholder="Pages read or percentage" 
                         {...field}
+                        value={field.value || ""}
                         onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                       />
                     </FormControl>
@@ -177,6 +178,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
                         type="number" 
                         placeholder="Total pages in book" 
                         {...field}
+                        value={field.value || ""}
                         onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
                       />
                     </FormControl>
@@ -196,7 +198,8 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
                     <Textarea 
                       rows={3} 
                       placeholder="Add notes about your reading session..." 
-                      {...field} 
+                      {...field}
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -211,7 +214,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
                 <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                   <FormControl>
                     <Checkbox
-                      checked={field.value}
+                      checked={field.value || false}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
