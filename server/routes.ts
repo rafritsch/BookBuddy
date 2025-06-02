@@ -233,7 +233,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/reading-sessions", async (req, res) => {
     try {
       console.log("Reading session request body:", req.body);
-      const sessionData = insertReadingSessionSchema.parse(req.body);
+      
+      // Convert date strings to Date objects
+      const requestData = { ...req.body };
+      if (requestData.startDate && typeof requestData.startDate === 'string') {
+        requestData.startDate = new Date(requestData.startDate);
+      }
+      if (requestData.endDate && typeof requestData.endDate === 'string') {
+        requestData.endDate = new Date(requestData.endDate);
+      }
+      
+      const sessionData = insertReadingSessionSchema.parse(requestData);
       console.log("Parsed session data:", sessionData);
       const session = await storage.createReadingSession(sessionData);
       res.status(201).json(session);
@@ -246,7 +256,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/reading-sessions/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const sessionData = insertReadingSessionSchema.partial().parse(req.body);
+      
+      // Convert date strings to Date objects
+      const requestData = { ...req.body };
+      if (requestData.startDate && typeof requestData.startDate === 'string') {
+        requestData.startDate = new Date(requestData.startDate);
+      }
+      if (requestData.endDate && typeof requestData.endDate === 'string') {
+        requestData.endDate = new Date(requestData.endDate);
+      }
+      
+      const sessionData = insertReadingSessionSchema.partial().parse(requestData);
       const session = await storage.updateReadingSession(id, sessionData);
       if (!session) {
         return res.status(404).json({ message: "Reading session not found" });
