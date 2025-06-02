@@ -91,8 +91,10 @@ export class MemStorage implements IStorage {
     this.authors = new Map();
     this.categories = new Map();
     this.books = new Map();
+    this.works = new Map();
+    this.workAuthorRelations = new Map();
     this.readingSessions = new Map();
-    this.currentId = { users: 1, authors: 1, categories: 1, books: 1, sessions: 1 };
+    this.currentId = { users: 1, authors: 1, categories: 1, books: 1, works: 1, sessions: 1 };
 
     // Initialize with some default data
     this.initializeData();
@@ -315,6 +317,72 @@ export class MemStorage implements IStorage {
   async getCurrentReadingSessions(): Promise<ReadingSessionWithDetails[]> {
     const sessions = await this.getReadingSessions();
     return sessions.filter(session => !session.isCompleted);
+  }
+
+  // Work methods
+  async getWorks(): Promise<WorkWithDetails[]> {
+    const works = Array.from(this.works.values());
+    const categories = await this.getCategories();
+    const authors = await this.getAuthors();
+    
+    return works.map(work => {
+      const authorIds = this.workAuthorRelations.get(work.id) || [];
+      const workAuthors = authors.filter(author => authorIds.includes(author.id));
+      
+      return {
+        ...work,
+        category: categories.find(category => category.id === work.categoryId),
+        authors: workAuthors,
+      };
+    });
+  }
+
+  async getWork(id: number): Promise<WorkWithDetails | undefined> {
+    const work = this.works.get(id);
+    if (!work) return undefined;
+
+    const category = await this.getCategory(work.categoryId || 0);
+    const authorIds = this.workAuthorRelations.get(work.id) || [];
+    const authors = await this.getAuthors();
+    const workAuthors = authors.filter(author => authorIds.includes(author.id));
+
+    return {
+      ...work,
+      category,
+      authors: workAuthors,
+    };
+  }
+
+  async createWork(insertWork: InsertWork, authorIds: number[]): Promise<Work> {
+    const id = this.currentId.works++;
+    const work: Work = { 
+      ...insertWork, 
+      id,
+      categoryId: insertWork.categoryId || null,
+      copyrightDate: insertWork.copyrightDate || null,
+    };
+    this.works.set(id, work);
+    this.workAuthorRelations.set(id, authorIds);
+    return work;
+  }
+
+  async updateWork(id: number, updates: Partial<InsertWork>, authorIds?: number[]): Promise<Work | undefined> {
+    const work = this.works.get(id);
+    if (!work) return undefined;
+    
+    const updatedWork = { ...work, ...updates };
+    this.works.set(id, updatedWork);
+    
+    if (authorIds !== undefined) {
+      this.workAuthorRelations.set(id, authorIds);
+    }
+    
+    return updatedWork;
+  }
+
+  async deleteWork(id: number): Promise<boolean> {
+    this.workAuthorRelations.delete(id);
+    return this.works.delete(id);
   }
 
   async getStats(): Promise<{

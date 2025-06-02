@@ -290,6 +290,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Works routes
+  app.get("/api/works", async (req, res) => {
+    try {
+      const works = await storage.getWorks();
+      res.json(works);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch works" });
+    }
+  });
+
+  app.get("/api/works/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const work = await storage.getWork(id);
+      if (!work) {
+        return res.status(404).json({ message: "Work not found" });
+      }
+      res.json(work);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch work" });
+    }
+  });
+
+  app.post("/api/works", async (req, res) => {
+    try {
+      const { authorIds, ...workData } = req.body;
+      const work = await storage.createWork(workData, authorIds || []);
+      res.status(201).json(work);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid work data" });
+    }
+  });
+
+  app.put("/api/works/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { authorIds, ...workData } = req.body;
+      const work = await storage.updateWork(id, workData, authorIds);
+      if (!work) {
+        return res.status(404).json({ message: "Work not found" });
+      }
+      res.json(work);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid work data" });
+    }
+  });
+
+  app.delete("/api/works/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteWork(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Work not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete work" });
+    }
+  });
+
   // Statistics route
   app.get("/api/stats", async (req, res) => {
     try {
