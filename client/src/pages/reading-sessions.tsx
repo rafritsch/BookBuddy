@@ -10,13 +10,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useReadingSessions, useDeleteReadingSession } from "@/hooks/use-reading-sessions";
 import { useToast } from "@/hooks/use-toast";
 import AddReadingSessionModal from "@/components/modals/add-reading-session-modal";
+import EditReadingSessionModal from "@/components/modals/edit-reading-session-modal";
+import type { ReadingSessionWithDetails } from "@shared/schema";
 
 export default function ReadingSessions() {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingSession, setEditingSession] = useState<ReadingSessionWithDetails | null>(null);
 
   const { data: sessions, isLoading: sessionsLoading } = useReadingSessions();
   const deleteSessionMutation = useDeleteReadingSession();
   const { toast } = useToast();
+
+  const handleEditSession = (session: ReadingSessionWithDetails) => {
+    setEditingSession(session);
+    setShowEditModal(true);
+  };
 
   const handleDeleteSession = async (id: number) => {
     if (window.confirm("Are you sure you want to delete this reading session?")) {
@@ -136,7 +145,12 @@ export default function ReadingSessions() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">
-                            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-muted-foreground hover:text-foreground"
+                              onClick={() => handleEditSession(session)}
+                            >
                               <Edit className="w-4 h-4" />
                             </Button>
                             <Button 
@@ -163,6 +177,14 @@ export default function ReadingSessions() {
       <AddReadingSessionModal 
         isOpen={showAddModal} 
         onClose={() => setShowAddModal(false)} 
+      />
+      <EditReadingSessionModal 
+        session={editingSession}
+        isOpen={showEditModal} 
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingSession(null);
+        }} 
       />
     </>
   );

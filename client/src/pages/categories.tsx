@@ -133,6 +133,14 @@ export default function Categories() {
         isOpen={showAddModal} 
         onClose={() => setShowAddModal(false)} 
       />
+      <EditCategoryModal 
+        category={editingCategory}
+        isOpen={showEditModal} 
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingCategory(null);
+        }} 
+      />
     </>
   );
 }
