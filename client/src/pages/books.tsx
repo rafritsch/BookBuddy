@@ -11,10 +11,14 @@ import { useBooks, useDeleteBook } from "@/hooks/use-books";
 import { useCategories } from "@/hooks/use-categories";
 import { useToast } from "@/hooks/use-toast";
 import AddBookModal from "@/components/modals/add-book-modal";
+import EditBookModal from "@/components/modals/edit-book-modal";
+import type { BookWithDetails } from "@shared/schema";
 
 export default function Books() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingBook, setEditingBook] = useState<BookWithDetails | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("newest");
 
@@ -22,6 +26,11 @@ export default function Books() {
   const { data: categories } = useCategories();
   const deleteBookMutation = useDeleteBook();
   const { toast } = useToast();
+
+  const handleEditBook = (book: BookWithDetails) => {
+    setEditingBook(book);
+    setShowEditModal(true);
+  };
 
   const handleDeleteBook = async (id: number, title: string) => {
     if (window.confirm(`Are you sure you want to delete "${title}"?`)) {
@@ -167,7 +176,12 @@ export default function Books() {
                             <Button size="sm" variant="ghost" className="text-primary hover:text-primary/80">
                               <Eye className="w-4 h-4" />
                             </Button>
-                            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-muted-foreground hover:text-foreground"
+                              onClick={() => handleEditBook(book)}
+                            >
                               <Edit className="w-4 h-4" />
                             </Button>
                             <Button 
@@ -194,6 +208,14 @@ export default function Books() {
       <AddBookModal 
         isOpen={showAddModal} 
         onClose={() => setShowAddModal(false)} 
+      />
+      <EditBookModal 
+        book={editingBook}
+        isOpen={showEditModal} 
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingBook(null);
+        }} 
       />
     </>
   );
