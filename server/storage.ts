@@ -2,7 +2,9 @@ import {
   users, 
   authors, 
   categories, 
-  books, 
+  books,
+  works,
+  workAuthors,
   readingSessions,
   type User, 
   type InsertUser,
@@ -13,6 +15,9 @@ import {
   type Book,
   type InsertBook,
   type BookWithDetails,
+  type Work,
+  type InsertWork,
+  type WorkWithDetails,
   type ReadingSession,
   type InsertReadingSession,
   type ReadingSessionWithDetails
@@ -46,6 +51,13 @@ export interface IStorage {
   deleteBook(id: number): Promise<boolean>;
   searchBooks(query: string): Promise<BookWithDetails[]>;
 
+  // Work methods
+  getWorks(): Promise<WorkWithDetails[]>;
+  getWork(id: number): Promise<WorkWithDetails | undefined>;
+  createWork(work: InsertWork, authorIds: number[]): Promise<Work>;
+  updateWork(id: number, work: Partial<InsertWork>, authorIds?: number[]): Promise<Work | undefined>;
+  deleteWork(id: number): Promise<boolean>;
+
   // Reading session methods
   getReadingSessions(): Promise<ReadingSessionWithDetails[]>;
   getReadingSession(id: number): Promise<ReadingSessionWithDetails | undefined>;
@@ -69,8 +81,10 @@ export class MemStorage implements IStorage {
   private authors: Map<number, Author>;
   private categories: Map<number, Category>;
   private books: Map<number, Book>;
+  private works: Map<number, Work>;
+  private workAuthorRelations: Map<number, number[]>; // workId -> authorIds
   private readingSessions: Map<number, ReadingSession>;
-  private currentId: { users: number; authors: number; categories: number; books: number; sessions: number };
+  private currentId: { users: number; authors: number; categories: number; books: number; works: number; sessions: number };
 
   constructor() {
     this.users = new Map();

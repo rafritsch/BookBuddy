@@ -24,6 +24,19 @@ export const books = pgTable("books", {
   categoryId: integer("category_id").references(() => categories.id),
 });
 
+export const works = pgTable("works", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  categoryId: integer("category_id").references(() => categories.id),
+  copyrightDate: text("copyright_date"),
+});
+
+export const workAuthors = pgTable("work_authors", {
+  id: serial("id").primaryKey(),
+  workId: integer("work_id").references(() => works.id).notNull(),
+  authorId: integer("author_id").references(() => authors.id).notNull(),
+});
+
 export const readingSessions = pgTable("reading_sessions", {
   id: serial("id").primaryKey(),
   bookId: integer("book_id").references(() => books.id).notNull(),
@@ -48,6 +61,10 @@ export const insertBookSchema = createInsertSchema(books).omit({
   id: true,
 });
 
+export const insertWorkSchema = createInsertSchema(works).omit({
+  id: true,
+});
+
 export const insertReadingSessionSchema = createInsertSchema(readingSessions).omit({
   id: true,
 });
@@ -62,6 +79,9 @@ export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Book = typeof books.$inferSelect;
 export type InsertBook = z.infer<typeof insertBookSchema>;
 
+export type Work = typeof works.$inferSelect;
+export type InsertWork = z.infer<typeof insertWorkSchema>;
+
 export type ReadingSession = typeof readingSessions.$inferSelect;
 export type InsertReadingSession = z.infer<typeof insertReadingSessionSchema>;
 
@@ -69,6 +89,11 @@ export type InsertReadingSession = z.infer<typeof insertReadingSessionSchema>;
 export type BookWithDetails = Book & {
   author?: Author;
   category?: Category;
+};
+
+export type WorkWithDetails = Work & {
+  category?: Category;
+  authors?: Author[];
 };
 
 export type ReadingSessionWithDetails = ReadingSession & {
