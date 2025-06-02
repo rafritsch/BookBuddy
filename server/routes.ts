@@ -1,0 +1,282 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertAuthorSchema,
+  insertCategorySchema,
+  insertBookSchema,
+  insertReadingSessionSchema
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Authors routes
+  app.get("/api/authors", async (req, res) => {
+    try {
+      const authors = await storage.getAuthors();
+      res.json(authors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch authors" });
+    }
+  });
+
+  app.get("/api/authors/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const author = await storage.getAuthor(id);
+      if (!author) {
+        return res.status(404).json({ message: "Author not found" });
+      }
+      res.json(author);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch author" });
+    }
+  });
+
+  app.post("/api/authors", async (req, res) => {
+    try {
+      const authorData = insertAuthorSchema.parse(req.body);
+      const author = await storage.createAuthor(authorData);
+      res.status(201).json(author);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid author data" });
+    }
+  });
+
+  app.put("/api/authors/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const authorData = insertAuthorSchema.partial().parse(req.body);
+      const author = await storage.updateAuthor(id, authorData);
+      if (!author) {
+        return res.status(404).json({ message: "Author not found" });
+      }
+      res.json(author);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid author data" });
+    }
+  });
+
+  app.delete("/api/authors/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteAuthor(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Author not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete author" });
+    }
+  });
+
+  // Categories routes
+  app.get("/api/categories", async (req, res) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  app.get("/api/categories/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const category = await storage.getCategory(id);
+      if (!category) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch category" });
+    }
+  });
+
+  app.post("/api/categories", async (req, res) => {
+    try {
+      const categoryData = insertCategorySchema.parse(req.body);
+      const category = await storage.createCategory(categoryData);
+      res.status(201).json(category);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid category data" });
+    }
+  });
+
+  app.put("/api/categories/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const categoryData = insertCategorySchema.partial().parse(req.body);
+      const category = await storage.updateCategory(id, categoryData);
+      if (!category) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid category data" });
+    }
+  });
+
+  app.delete("/api/categories/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteCategory(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  // Books routes
+  app.get("/api/books", async (req, res) => {
+    try {
+      const { search } = req.query;
+      let books;
+      
+      if (search && typeof search === 'string') {
+        books = await storage.searchBooks(search);
+      } else {
+        books = await storage.getBooks();
+      }
+      
+      res.json(books);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch books" });
+    }
+  });
+
+  app.get("/api/books/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const book = await storage.getBook(id);
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      res.json(book);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch book" });
+    }
+  });
+
+  app.post("/api/books", async (req, res) => {
+    try {
+      const bookData = insertBookSchema.parse(req.body);
+      const book = await storage.createBook(bookData);
+      res.status(201).json(book);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid book data" });
+    }
+  });
+
+  app.put("/api/books/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const bookData = insertBookSchema.partial().parse(req.body);
+      const book = await storage.updateBook(id, bookData);
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      res.json(book);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid book data" });
+    }
+  });
+
+  app.delete("/api/books/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteBook(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete book" });
+    }
+  });
+
+  // Reading sessions routes
+  app.get("/api/reading-sessions", async (req, res) => {
+    try {
+      const { bookId, current } = req.query;
+      
+      let sessions;
+      if (bookId) {
+        sessions = await storage.getReadingSessionsByBook(parseInt(bookId as string));
+      } else if (current === 'true') {
+        sessions = await storage.getCurrentReadingSessions();
+      } else {
+        sessions = await storage.getReadingSessions();
+      }
+      
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch reading sessions" });
+    }
+  });
+
+  app.get("/api/reading-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const session = await storage.getReadingSession(id);
+      if (!session) {
+        return res.status(404).json({ message: "Reading session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch reading session" });
+    }
+  });
+
+  app.post("/api/reading-sessions", async (req, res) => {
+    try {
+      const sessionData = insertReadingSessionSchema.parse(req.body);
+      const session = await storage.createReadingSession(sessionData);
+      res.status(201).json(session);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid reading session data" });
+    }
+  });
+
+  app.put("/api/reading-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const sessionData = insertReadingSessionSchema.partial().parse(req.body);
+      const session = await storage.updateReadingSession(id, sessionData);
+      if (!session) {
+        return res.status(404).json({ message: "Reading session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid reading session data" });
+    }
+  });
+
+  app.delete("/api/reading-sessions/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteReadingSession(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Reading session not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete reading session" });
+    }
+  });
+
+  // Statistics route
+  app.get("/api/stats", async (req, res) => {
+    try {
+      const stats = await storage.getStats();
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch statistics" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

@@ -1,0 +1,90 @@
+import { pgTable, text, serial, integer, boolean, timestamp, date } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const authors = pgTable("authors", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  bio: text("bio"),
+});
+
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+});
+
+export const books = pgTable("books", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  isbn: text("isbn"),
+  publicationDate: date("publication_date"),
+  description: text("description"),
+  authorId: integer("author_id").references(() => authors.id),
+  categoryId: integer("category_id").references(() => categories.id),
+});
+
+export const readingSessions = pgTable("reading_sessions", {
+  id: serial("id").primaryKey(),
+  bookId: integer("book_id").references(() => books.id).notNull(),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date"),
+  progress: integer("progress").default(0), // pages read or percentage
+  totalPages: integer("total_pages"),
+  notes: text("notes"),
+  isCompleted: boolean("is_completed").default(false),
+});
+
+// Insert schemas
+export const insertAuthorSchema = createInsertSchema(authors).omit({
+  id: true,
+});
+
+export const insertCategorySchema = createInsertSchema(categories).omit({
+  id: true,
+});
+
+export const insertBookSchema = createInsertSchema(books).omit({
+  id: true,
+});
+
+export const insertReadingSessionSchema = createInsertSchema(readingSessions).omit({
+  id: true,
+});
+
+// Types
+export type Author = typeof authors.$inferSelect;
+export type InsertAuthor = z.infer<typeof insertAuthorSchema>;
+
+export type Category = typeof categories.$inferSelect;
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+
+export type Book = typeof books.$inferSelect;
+export type InsertBook = z.infer<typeof insertBookSchema>;
+
+export type ReadingSession = typeof readingSessions.$inferSelect;
+export type InsertReadingSession = z.infer<typeof insertReadingSessionSchema>;
+
+// Extended types for joins
+export type BookWithDetails = Book & {
+  author?: Author;
+  category?: Category;
+};
+
+export type ReadingSessionWithDetails = ReadingSession & {
+  book?: BookWithDetails;
+};
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;

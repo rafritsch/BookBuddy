@@ -1,0 +1,70 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { BookWithDetails, InsertBook } from "@shared/schema";
+
+export function useBooks(searchQuery?: string) {
+  return useQuery({
+    queryKey: ["/api/books", searchQuery],
+    queryFn: async () => {
+      const url = searchQuery ? `/api/books?search=${encodeURIComponent(searchQuery)}` : "/api/books";
+      const response = await fetch(url, { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to fetch books");
+      return response.json() as Promise<BookWithDetails[]>;
+    },
+  });
+}
+
+export function useBook(id: number) {
+  return useQuery({
+    queryKey: ["/api/books", id],
+    queryFn: async () => {
+      const response = await fetch(`/api/books/${id}`, { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to fetch book");
+      return response.json() as Promise<BookWithDetails>;
+    },
+  });
+}
+
+export function useCreateBook() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (book: InsertBook) => {
+      const response = await apiRequest("POST", "/api/books", book);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
+  });
+}
+
+export function useUpdateBook() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ id, book }: { id: number; book: Partial<InsertBook> }) => {
+      const response = await apiRequest("PUT", `/api/books/${id}`, book);
+      return response.json();
+    },
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/books", id] });
+    },
+  });
+}
+
+export function useDeleteBook() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/books/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
+  });
+}
