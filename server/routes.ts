@@ -232,11 +232,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/reading-sessions", async (req, res) => {
     try {
+      console.log("Reading session request body:", req.body);
       const sessionData = insertReadingSessionSchema.parse(req.body);
+      console.log("Parsed session data:", sessionData);
       const session = await storage.createReadingSession(sessionData);
       res.status(201).json(session);
     } catch (error) {
-      res.status(400).json({ message: "Invalid reading session data" });
+      console.error("Reading session validation error:", error);
+      res.status(400).json({ message: "Invalid reading session data", error: error.message });
     }
   });
 

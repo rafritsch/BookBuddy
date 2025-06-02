@@ -56,6 +56,18 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
 
   const onSubmit = async (data: InsertReadingSession) => {
     try {
+      console.log("Form data before submission:", data);
+      
+      // Ensure bookId is valid
+      if (!data.bookId || data.bookId === 0) {
+        toast({
+          title: "Error", 
+          description: "Please select a book",
+          variant: "destructive",
+        });
+        return;
+      }
+
       await createSessionMutation.mutateAsync(data);
       toast({
         title: "Success",
@@ -64,6 +76,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
       form.reset();
       onClose();
     } catch (error) {
+      console.error("Reading session submission error:", error);
       toast({
         title: "Error",
         description: "Failed to add reading session",
