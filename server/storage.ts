@@ -127,7 +127,11 @@ export class MemStorage implements IStorage {
 
   async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {
     const id = this.currentId.authors++;
-    const author: Author = { ...insertAuthor, id };
+    const author: Author = { 
+      ...insertAuthor, 
+      id,
+      bio: insertAuthor.bio || null
+    };
     this.authors.set(id, author);
     return author;
   }
@@ -156,7 +160,11 @@ export class MemStorage implements IStorage {
 
   async createCategory(insertCategory: InsertCategory): Promise<Category> {
     const id = this.currentId.categories++;
-    const category: Category = { ...insertCategory, id };
+    const category: Category = { 
+      ...insertCategory, 
+      id,
+      description: insertCategory.description || null
+    };
     this.categories.set(id, category);
     return category;
   }
@@ -197,7 +205,15 @@ export class MemStorage implements IStorage {
 
   async createBook(insertBook: InsertBook): Promise<Book> {
     const id = this.currentId.books++;
-    const book: Book = { ...insertBook, id };
+    const book: Book = { 
+      ...insertBook, 
+      id,
+      description: insertBook.description || null,
+      isbn: insertBook.isbn || null,
+      publicationDate: insertBook.publicationDate || null,
+      authorId: insertBook.authorId || null,
+      categoryId: insertBook.categoryId || null
+    };
     this.books.set(id, book);
     return book;
   }
@@ -256,7 +272,15 @@ export class MemStorage implements IStorage {
 
   async createReadingSession(insertSession: InsertReadingSession): Promise<ReadingSession> {
     const id = this.currentId.sessions++;
-    const session: ReadingSession = { ...insertSession, id };
+    const session: ReadingSession = { 
+      ...insertSession, 
+      id,
+      endDate: insertSession.endDate || null,
+      progress: insertSession.progress || null,
+      totalPages: insertSession.totalPages || null,
+      notes: insertSession.notes || null,
+      isCompleted: insertSession.isCompleted || null
+    };
     this.readingSessions.set(id, session);
     return session;
   }

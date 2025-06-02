@@ -44,7 +44,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
   const form = useForm<InsertReadingSession>({
     resolver: zodResolver(insertReadingSessionSchema),
     defaultValues: {
-      bookId: undefined,
+      bookId: 0,
       startDate: new Date(),
       endDate: undefined,
       progress: 0,
@@ -87,7 +87,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Book *</FormLabel>
-                  <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                  <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value ? field.value.toString() : ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a book" />
