@@ -8,13 +8,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthors, useDeleteAuthor } from "@/hooks/use-authors";
 import { useToast } from "@/hooks/use-toast";
 import AddAuthorModal from "@/components/modals/add-author-modal";
+import EditAuthorModal from "@/components/modals/edit-author-modal";
+import type { Author } from "@shared/schema";
 
 export default function Authors() {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingAuthor, setEditingAuthor] = useState<Author | null>(null);
 
   const { data: authors, isLoading: authorsLoading } = useAuthors();
   const deleteAuthorMutation = useDeleteAuthor();
   const { toast } = useToast();
+
+  const handleEditAuthor = (author: Author) => {
+    setEditingAuthor(author);
+    setShowEditModal(true);
+  };
 
   const handleDeleteAuthor = async (id: number, name: string) => {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
@@ -91,7 +100,12 @@ export default function Authors() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">
-                            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-muted-foreground hover:text-foreground"
+                              onClick={() => handleEditAuthor(author)}
+                            >
                               <Edit className="w-4 h-4" />
                             </Button>
                             <Button 
@@ -118,6 +132,14 @@ export default function Authors() {
       <AddAuthorModal 
         isOpen={showAddModal} 
         onClose={() => setShowAddModal(false)} 
+      />
+      <EditAuthorModal 
+        author={editingAuthor}
+        isOpen={showEditModal} 
+        onClose={() => {
+          setShowEditModal(false);
+          setEditingAuthor(null);
+        }} 
       />
     </>
   );

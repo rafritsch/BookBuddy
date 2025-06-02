@@ -8,13 +8,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories, useDeleteCategory } from "@/hooks/use-categories";
 import { useToast } from "@/hooks/use-toast";
 import AddCategoryModal from "@/components/modals/add-category-modal";
+import EditCategoryModal from "@/components/modals/edit-category-modal";
+import type { Category } from "@shared/schema";
 
 export default function Categories() {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
   const { data: categories, isLoading: categoriesLoading } = useCategories();
   const deleteCategoryMutation = useDeleteCategory();
   const { toast } = useToast();
+
+  const handleEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setShowEditModal(true);
+  };
 
   const handleDeleteCategory = async (id: number, name: string) => {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
@@ -91,7 +100,12 @@ export default function Categories() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">
-                            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-muted-foreground hover:text-foreground"
+                              onClick={() => handleEditCategory(category)}
+                            >
                               <Edit className="w-4 h-4" />
                             </Button>
                             <Button 
