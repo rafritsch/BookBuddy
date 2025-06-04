@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertReadingSessionSchema } from "@shared/schema";
+import { insertReadingSessionSchema, formatAuthorName } from "@shared/schema";
 import type { InsertReadingSession } from "@shared/schema";
 import {
   Dialog,
@@ -119,7 +119,7 @@ export default function AddReadingSessionModal({ isOpen, onClose }: AddReadingSe
                     <SelectContent>
                       {books?.map((book) => (
                         <SelectItem key={book.id} value={book.id.toString()}>
-                          {book.title} {book.author && `by ${book.author.name}`}
+                          {book.title} {book.author && `by ${formatAuthorName(book.author)}`}
                         </SelectItem>
                       ))}
                     </SelectContent>

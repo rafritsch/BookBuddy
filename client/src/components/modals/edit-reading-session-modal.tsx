@@ -136,7 +136,7 @@ export default function EditReadingSessionModal({ session, isOpen, onClose }: Ed
                     <SelectContent>
                       {books?.map((book) => (
                         <SelectItem key={book.id} value={book.id.toString()}>
-                          {book.title} {book.author && `by ${book.author.name}`}
+                          {book.title} {book.author && `by ${formatAuthorName(book.author)}`}
                         </SelectItem>
                       ))}
                     </SelectContent>
