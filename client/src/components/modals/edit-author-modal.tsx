@@ -1,9 +1,8 @@
-import React from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useUpdateAuthor } from "@/hooks/use-authors";
-import { useToast } from "@/hooks/use-toast";
-import { insertAuthorSchema, type InsertAuthor, type Author } from "@shared/schema";
+import { insertAuthorSchema } from "@shared/schema";
+import type { InsertAuthor, Author } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -21,33 +20,38 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useUpdateAuthor } from "@/hooks/use-authors";
+import { useToast } from "@/hooks/use-toast";
+import ErrorDialog from "@/components/ui/error-dialog";
 
 interface EditAuthorModalProps {
-  author: Author | null;
   isOpen: boolean;
   onClose: () => void;
+  author?: Author;
 }
 
-export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorModalProps) {
+export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorModalProps) {
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
   const updateAuthorMutation = useUpdateAuthor();
   const { toast } = useToast();
 
   const form = useForm<InsertAuthor>({
     resolver: zodResolver(insertAuthorSchema),
     defaultValues: {
-      firstName: author?.firstName || "",
-      lastName: author?.lastName || "",
-      middleName: author?.middleName || "",
-      extra: author?.extra || "",
-      comments: author?.comments || "",
+      firstName: "",
+      lastName: "",
+      middleName: "",
+      extra: "",
+      comments: "",
     },
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (author) {
       form.reset({
-        firstName: author.firstName,
-        lastName: author.lastName,
+        firstName: author.firstName || "",
+        lastName: author.lastName || "",
         middleName: author.middleName || "",
         extra: author.extra || "",
         comments: author.comments || "",
@@ -59,19 +63,27 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
     if (!author) return;
     
     try {
-      await updateAuthorMutation.mutateAsync({ id: author.id, author: data });
+      await updateAuthorMutation.mutateAsync({
+        id: author.id,
+        updates: data,
+      });
       toast({
         title: "Success",
         description: "Author updated successfully",
       });
-      form.reset();
       onClose();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update author",
-        variant: "destructive",
-      });
+    } catch (error: any) {
+      // Check if this is a duplicate author error
+      if (error?.message?.includes("already exists")) {
+        setErrorMessage("An author with this name combination already exists. Please use a different name combination.");
+        setShowErrorDialog(true);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to update author",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -79,40 +91,49 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Author</DialogTitle>
         </DialogHeader>
+        
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
               name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Last Name *</FormLabel>
+                  <FormLabel>Last Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter last name" {...field} value={field.value || ""} />
+                    <Input
+                      placeholder="Author's last name"
+                      maxLength={30}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
+            
             <FormField
               control={form.control}
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>First Name *</FormLabel>
+                  <FormLabel>First Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter first name" {...field} value={field.value || ""} />
+                    <Input
+                      placeholder="Author's first name"
+                      maxLength={30}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
+            
             <FormField
               control={form.control}
               name="middleName"
@@ -120,13 +141,17 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
                 <FormItem>
                   <FormLabel>Middle Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter middle name" {...field} value={field.value || ""} />
+                    <Input
+                      placeholder="Author's middle name (optional)"
+                      maxLength={30}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
+            
             <FormField
               control={form.control}
               name="extra"
@@ -134,13 +159,17 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
                 <FormItem>
                   <FormLabel>Extra</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter extra information" {...field} value={field.value || ""} />
+                    <Input
+                      placeholder="Jr., Sr., III, etc. (optional)"
+                      maxLength={30}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
+            
             <FormField
               control={form.control}
               name="comments"
@@ -148,11 +177,10 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
                 <FormItem>
                   <FormLabel>Comments</FormLabel>
                   <FormControl>
-                    <Textarea 
-                      rows={4} 
-                      placeholder="Enter comments..." 
+                    <Textarea
+                      placeholder="Optional notes about the author"
+                      className="min-h-[80px]"
                       {...field}
-                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -171,6 +199,12 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
           </form>
         </Form>
       </DialogContent>
+      <ErrorDialog
+        isOpen={showErrorDialog}
+        onClose={() => setShowErrorDialog(false)}
+        title="Duplicate Author"
+        message={errorMessage}
+      />
     </Dialog>
   );
 }

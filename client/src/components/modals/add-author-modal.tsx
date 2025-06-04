@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertAuthorSchema } from "@shared/schema";
@@ -21,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useCreateAuthor } from "@/hooks/use-authors";
 import { useToast } from "@/hooks/use-toast";
+import ErrorDialog from "@/components/ui/error-dialog";
 
 interface AddAuthorModalProps {
   isOpen: boolean;
@@ -28,6 +30,8 @@ interface AddAuthorModalProps {
 }
 
 export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps) {
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
   const createAuthorMutation = useCreateAuthor();
   const { toast } = useToast();
 
@@ -51,12 +55,18 @@ export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps)
       });
       form.reset();
       onClose();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to add author",
-        variant: "destructive",
-      });
+    } catch (error: any) {
+      // Check if this is a duplicate author error
+      if (error?.message?.includes("already exists")) {
+        setErrorMessage("An author with this name combination already exists. Please use a different name combination.");
+        setShowErrorDialog(true);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to add author",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -155,6 +165,12 @@ export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps)
           </form>
         </Form>
       </DialogContent>
+      <ErrorDialog
+        isOpen={showErrorDialog}
+        onClose={() => setShowErrorDialog(false)}
+        title="Duplicate Author"
+        message={errorMessage}
+      />
     </Dialog>
   );
 }
