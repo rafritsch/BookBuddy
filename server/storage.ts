@@ -443,20 +443,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {
-    // Check for duplicate name combination
-    const existing = await db
-      .select()
-      .from(authors)
-      .where(
-        and(
-          eq(authors.firstName, insertAuthor.firstName),
-          eq(authors.lastName, insertAuthor.lastName),
-          eq(authors.middleName, insertAuthor.middleName || ''),
-          eq(authors.extra, insertAuthor.extra || '')
-        )
-      );
+    // Normalize empty values to empty strings for comparison
+    const normalizeString = (str: string | null | undefined): string => (str || '').trim();
+    
+    const normalizedNew = {
+      firstName: normalizeString(insertAuthor.firstName),
+      lastName: normalizeString(insertAuthor.lastName),
+      middleName: normalizeString(insertAuthor.middleName),
+      extra: normalizeString(insertAuthor.extra)
+    };
 
-    if (existing.length > 0) {
+    // Get all existing authors and check for duplicates in JavaScript
+    const allAuthors = await db.select().from(authors);
+    
+    const isDuplicate = allAuthors.some(existing => {
+      const normalizedExisting = {
+        firstName: normalizeString(existing.firstName),
+        lastName: normalizeString(existing.lastName),
+        middleName: normalizeString(existing.middleName),
+        extra: normalizeString(existing.extra)
+      };
+      
+      return normalizedExisting.firstName === normalizedNew.firstName &&
+             normalizedExisting.lastName === normalizedNew.lastName &&
+             normalizedExisting.middleName === normalizedNew.middleName &&
+             normalizedExisting.extra === normalizedNew.extra;
+    });
+
+    if (isDuplicate) {
       throw new Error('An author with this name combination already exists');
     }
 
