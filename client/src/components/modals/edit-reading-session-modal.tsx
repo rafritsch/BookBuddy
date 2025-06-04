@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useBooks } from "@/hooks/use-books";
 import { useUpdateReadingSession } from "@/hooks/use-reading-sessions";
 import { useToast } from "@/hooks/use-toast";
-import { insertReadingSessionSchema, type InsertReadingSession, type ReadingSessionWithDetails } from "@shared/schema";
+import { insertReadingSessionSchema, type InsertReadingSession, type ReadingSessionWithDetails, formatAuthorName } from "@shared/schema";
 import {
   Dialog,
   DialogContent,

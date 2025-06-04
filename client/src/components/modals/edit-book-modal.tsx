@@ -5,7 +5,7 @@ import { useAuthors } from "@/hooks/use-authors";
 import { useCategories } from "@/hooks/use-categories";
 import { useUpdateBook } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
-import { insertBookSchema, type InsertBook, type BookWithDetails } from "@shared/schema";
+import { insertBookSchema, type InsertBook, type BookWithDetails, formatAuthorName } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -151,7 +151,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
                       <SelectContent>
                         {authors?.map((author) => (
                           <SelectItem key={author.id} value={author.id.toString()}>
-                            {author.name}
+                            {formatAuthorName(author)}
                           </SelectItem>
                         ))}
                       </SelectContent>

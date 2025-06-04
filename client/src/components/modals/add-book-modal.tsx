@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertBookSchema } from "@shared/schema";
+import { insertBookSchema, formatAuthorName } from "@shared/schema";
 import type { InsertBook } from "@shared/schema";
 import {
   Dialog,
@@ -127,7 +127,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
                       <SelectContent>
                         {authors?.map((author) => (
                           <SelectItem key={author.id} value={author.id.toString()}>
-                            {author.name}
+                            {formatAuthorName(author)}
                           </SelectItem>
                         ))}
                       </SelectContent>

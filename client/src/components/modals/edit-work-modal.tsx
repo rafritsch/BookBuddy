@@ -187,7 +187,7 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
                       htmlFor={`author-${author.id}`}
                       className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
-                      {author.name}
+                      {formatAuthorName(author)}
                     </label>
                   </div>
                 ))}
