@@ -87,12 +87,12 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
-              name="firstName"
+              name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>First Name *</FormLabel>
+                  <FormLabel>Last Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter first name" {...field} value={field.value || ""} />
+                    <Input placeholder="Enter last name" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -101,12 +101,12 @@ export default function EditAuthorModal({ author, isOpen, onClose }: EditAuthorM
 
             <FormField
               control={form.control}
-              name="lastName"
+              name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Last Name *</FormLabel>
+                  <FormLabel>First Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter last name" {...field} value={field.value || ""} />
+                    <Input placeholder="Enter first name" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
