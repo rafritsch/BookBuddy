@@ -34,8 +34,11 @@ export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps)
   const form = useForm<InsertAuthor>({
     resolver: zodResolver(insertAuthorSchema),
     defaultValues: {
-      name: "",
-      bio: "",
+      firstName: "",
+      lastName: "",
+      middleName: "",
+      extra: "",
+      comments: "",
     },
   });
 
@@ -68,12 +71,12 @@ export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps)
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
-              name="name"
+              name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name *</FormLabel>
+                  <FormLabel>First Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter author name" {...field} />
+                    <Input placeholder="Enter first name" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -82,15 +85,58 @@ export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps)
 
             <FormField
               control={form.control}
-              name="bio"
+              name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Biography</FormLabel>
+                  <FormLabel>Last Name *</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter last name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="middleName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Middle Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter middle name" {...field} value={field.value || ""} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="extra"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Extra</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter extra information" {...field} value={field.value || ""} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="comments"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comments</FormLabel>
                   <FormControl>
                     <Textarea 
                       rows={4} 
-                      placeholder="Enter author biography..." 
+                      placeholder="Enter comments..." 
                       {...field} 
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />

@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import AddAuthorModal from "@/components/modals/add-author-modal";
 import EditAuthorModal from "@/components/modals/edit-author-modal";
 import type { Author } from "@shared/schema";
+import { formatAuthorName } from "@shared/schema";
 
 export default function Authors() {
   const [showAddModal, setShowAddModal] = useState(false);
