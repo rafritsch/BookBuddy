@@ -23,6 +23,8 @@ import {
   type InsertReadingSession,
   type ReadingSessionWithDetails
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -409,4 +411,673 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database Storage Implementation
+export class DatabaseStorage implements IStorage {
+  // User methods
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  // Author methods
+  async getAuthors(): Promise<Author[]> {
+    return await db.select().from(authors);
+  }
+
+  async getAuthor(id: number): Promise<Author | undefined> {
+    const [author] = await db.select().from(authors).where(eq(authors.id, id));
+    return author || undefined;
+  }
+
+  async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {
+    const [author] = await db
+      .insert(authors)
+      .values(insertAuthor)
+      .returning();
+    return author;
+  }
+
+  async updateAuthor(id: number, updates: Partial<InsertAuthor>): Promise<Author | undefined> {
+    const [author] = await db
+      .update(authors)
+      .set(updates)
+      .where(eq(authors.id, id))
+      .returning();
+    return author || undefined;
+  }
+
+  async deleteAuthor(id: number): Promise<boolean> {
+    const result = await db.delete(authors).where(eq(authors.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Category methods
+  async getCategories(): Promise<Category[]> {
+    return await db.select().from(categories);
+  }
+
+  async getCategory(id: number): Promise<Category | undefined> {
+    const [category] = await db.select().from(categories).where(eq(categories.id, id));
+    return category || undefined;
+  }
+
+  async createCategory(insertCategory: InsertCategory): Promise<Category> {
+    const [category] = await db
+      .insert(categories)
+      .values(insertCategory)
+      .returning();
+    return category;
+  }
+
+  async updateCategory(id: number, updates: Partial<InsertCategory>): Promise<Category | undefined> {
+    const [category] = await db
+      .update(categories)
+      .set(updates)
+      .where(eq(categories.id, id))
+      .returning();
+    return category || undefined;
+  }
+
+  async deleteCategory(id: number): Promise<boolean> {
+    const result = await db.delete(categories).where(eq(categories.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Book methods
+  async getBooks(): Promise<BookWithDetails[]> {
+    const booksData = await db
+      .select({
+        id: books.id,
+        title: books.title,
+        isbn: books.isbn,
+        publicationDate: books.publicationDate,
+        description: books.description,
+        authorId: books.authorId,
+        categoryId: books.categoryId,
+        author: {
+          id: authors.id,
+          firstName: authors.firstName,
+          lastName: authors.lastName,
+          middleName: authors.middleName,
+          extra: authors.extra,
+          comments: authors.comments,
+        },
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+      })
+      .from(books)
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id));
+
+    return booksData.map(book => ({
+      id: book.id,
+      title: book.title,
+      isbn: book.isbn,
+      publicationDate: book.publicationDate,
+      description: book.description,
+      authorId: book.authorId,
+      categoryId: book.categoryId,
+      author: book.author.id ? book.author : undefined,
+      category: book.category.id ? book.category : undefined,
+    }));
+  }
+
+  async getBook(id: number): Promise<BookWithDetails | undefined> {
+    const bookData = await db
+      .select({
+        id: books.id,
+        title: books.title,
+        isbn: books.isbn,
+        publicationDate: books.publicationDate,
+        description: books.description,
+        authorId: books.authorId,
+        categoryId: books.categoryId,
+        author: {
+          id: authors.id,
+          firstName: authors.firstName,
+          lastName: authors.lastName,
+          middleName: authors.middleName,
+          extra: authors.extra,
+          comments: authors.comments,
+        },
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+      })
+      .from(books)
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id))
+      .where(eq(books.id, id));
+
+    if (bookData.length === 0) return undefined;
+
+    const book = bookData[0];
+    return {
+      id: book.id,
+      title: book.title,
+      isbn: book.isbn,
+      publicationDate: book.publicationDate,
+      description: book.description,
+      authorId: book.authorId,
+      categoryId: book.categoryId,
+      author: book.author.id ? book.author : undefined,
+      category: book.category.id ? book.category : undefined,
+    };
+  }
+
+  async createBook(insertBook: InsertBook): Promise<Book> {
+    const [book] = await db
+      .insert(books)
+      .values(insertBook)
+      .returning();
+    return book;
+  }
+
+  async updateBook(id: number, updates: Partial<InsertBook>): Promise<Book | undefined> {
+    const [book] = await db
+      .update(books)
+      .set(updates)
+      .where(eq(books.id, id))
+      .returning();
+    return book || undefined;
+  }
+
+  async deleteBook(id: number): Promise<boolean> {
+    const result = await db.delete(books).where(eq(books.id, id));
+    return result.rowCount > 0;
+  }
+
+  async searchBooks(query: string): Promise<BookWithDetails[]> {
+    const booksData = await db
+      .select({
+        id: books.id,
+        title: books.title,
+        isbn: books.isbn,
+        publicationDate: books.publicationDate,
+        description: books.description,
+        authorId: books.authorId,
+        categoryId: books.categoryId,
+        author: {
+          id: authors.id,
+          firstName: authors.firstName,
+          lastName: authors.lastName,
+          middleName: authors.middleName,
+          extra: authors.extra,
+          comments: authors.comments,
+        },
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+      })
+      .from(books)
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id))
+      .where(sql`
+        LOWER(${books.title}) LIKE LOWER(${'%' + query + '%'}) OR
+        LOWER(${books.isbn}) LIKE LOWER(${'%' + query + '%'}) OR
+        LOWER(CONCAT(${authors.firstName}, ' ', ${authors.lastName})) LIKE LOWER(${'%' + query + '%'}) OR
+        LOWER(${categories.name}) LIKE LOWER(${'%' + query + '%'})
+      `);
+
+    return booksData.map(book => ({
+      id: book.id,
+      title: book.title,
+      isbn: book.isbn,
+      publicationDate: book.publicationDate,
+      description: book.description,
+      authorId: book.authorId,
+      categoryId: book.categoryId,
+      author: book.author.id ? book.author : undefined,
+      category: book.category.id ? book.category : undefined,
+    }));
+  }
+
+  // Work methods
+  async getWorks(): Promise<WorkWithDetails[]> {
+    const worksData = await db
+      .select({
+        id: works.id,
+        title: works.title,
+        categoryId: works.categoryId,
+        copyrightDate: works.copyrightDate,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+      })
+      .from(works)
+      .leftJoin(categories, eq(works.categoryId, categories.id));
+
+    // Get authors for each work
+    const worksWithAuthors = await Promise.all(
+      worksData.map(async (work) => {
+        const workAuthorsData = await db
+          .select({
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          })
+          .from(workAuthors)
+          .innerJoin(authors, eq(workAuthors.authorId, authors.id))
+          .where(eq(workAuthors.workId, work.id));
+
+        return {
+          id: work.id,
+          title: work.title,
+          categoryId: work.categoryId,
+          copyrightDate: work.copyrightDate,
+          category: work.category.id ? work.category : undefined,
+          authors: workAuthorsData,
+        };
+      })
+    );
+
+    return worksWithAuthors;
+  }
+
+  async getWork(id: number): Promise<WorkWithDetails | undefined> {
+    const [workData] = await db
+      .select({
+        id: works.id,
+        title: works.title,
+        categoryId: works.categoryId,
+        copyrightDate: works.copyrightDate,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+      })
+      .from(works)
+      .leftJoin(categories, eq(works.categoryId, categories.id))
+      .where(eq(works.id, id));
+
+    if (!workData) return undefined;
+
+    // Get authors for this work
+    const workAuthorsData = await db
+      .select({
+        id: authors.id,
+        firstName: authors.firstName,
+        lastName: authors.lastName,
+        middleName: authors.middleName,
+        extra: authors.extra,
+        comments: authors.comments,
+      })
+      .from(workAuthors)
+      .innerJoin(authors, eq(workAuthors.authorId, authors.id))
+      .where(eq(workAuthors.workId, id));
+
+    return {
+      id: workData.id,
+      title: workData.title,
+      categoryId: workData.categoryId,
+      copyrightDate: workData.copyrightDate,
+      category: workData.category.id ? workData.category : undefined,
+      authors: workAuthorsData,
+    };
+  }
+
+  async createWork(insertWork: InsertWork, authorIds: number[]): Promise<Work> {
+    const [work] = await db
+      .insert(works)
+      .values(insertWork)
+      .returning();
+
+    // Insert work-author relationships
+    if (authorIds.length > 0) {
+      await db
+        .insert(workAuthors)
+        .values(authorIds.map(authorId => ({ workId: work.id, authorId })));
+    }
+
+    return work;
+  }
+
+  async updateWork(id: number, updates: Partial<InsertWork>, authorIds?: number[]): Promise<Work | undefined> {
+    const [work] = await db
+      .update(works)
+      .set(updates)
+      .where(eq(works.id, id))
+      .returning();
+
+    if (!work) return undefined;
+
+    // Update work-author relationships if provided
+    if (authorIds !== undefined) {
+      // Delete existing relationships
+      await db.delete(workAuthors).where(eq(workAuthors.workId, id));
+      
+      // Insert new relationships
+      if (authorIds.length > 0) {
+        await db
+          .insert(workAuthors)
+          .values(authorIds.map(authorId => ({ workId: id, authorId })));
+      }
+    }
+
+    return work;
+  }
+
+  async deleteWork(id: number): Promise<boolean> {
+    // Delete work-author relationships first
+    await db.delete(workAuthors).where(eq(workAuthors.workId, id));
+    
+    // Delete the work
+    const result = await db.delete(works).where(eq(works.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Reading session methods
+  async getReadingSessions(): Promise<ReadingSessionWithDetails[]> {
+    const sessionsData = await db
+      .select({
+        id: readingSessions.id,
+        bookId: readingSessions.bookId,
+        startDate: readingSessions.startDate,
+        endDate: readingSessions.endDate,
+        notes: readingSessions.notes,
+        isCompleted: readingSessions.isCompleted,
+        book: {
+          id: books.id,
+          title: books.title,
+          isbn: books.isbn,
+          publicationDate: books.publicationDate,
+          description: books.description,
+          authorId: books.authorId,
+          categoryId: books.categoryId,
+          author: {
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          },
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+          },
+        },
+      })
+      .from(readingSessions)
+      .leftJoin(books, eq(readingSessions.bookId, books.id))
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id));
+
+    return sessionsData.map(session => ({
+      id: session.id,
+      bookId: session.bookId,
+      startDate: session.startDate,
+      endDate: session.endDate,
+      notes: session.notes,
+      isCompleted: session.isCompleted,
+      book: session.book.id ? {
+        id: session.book.id,
+        title: session.book.title,
+        isbn: session.book.isbn,
+        publicationDate: session.book.publicationDate,
+        description: session.book.description,
+        authorId: session.book.authorId,
+        categoryId: session.book.categoryId,
+        author: session.book.author.id ? session.book.author : undefined,
+        category: session.book.category.id ? session.book.category : undefined,
+      } : undefined,
+    }));
+  }
+
+  async getReadingSession(id: number): Promise<ReadingSessionWithDetails | undefined> {
+    const sessionData = await db
+      .select({
+        id: readingSessions.id,
+        bookId: readingSessions.bookId,
+        startDate: readingSessions.startDate,
+        endDate: readingSessions.endDate,
+        notes: readingSessions.notes,
+        isCompleted: readingSessions.isCompleted,
+        book: {
+          id: books.id,
+          title: books.title,
+          isbn: books.isbn,
+          publicationDate: books.publicationDate,
+          description: books.description,
+          authorId: books.authorId,
+          categoryId: books.categoryId,
+          author: {
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          },
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+          },
+        },
+      })
+      .from(readingSessions)
+      .leftJoin(books, eq(readingSessions.bookId, books.id))
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id))
+      .where(eq(readingSessions.id, id));
+
+    if (sessionData.length === 0) return undefined;
+
+    const session = sessionData[0];
+    return {
+      id: session.id,
+      bookId: session.bookId,
+      startDate: session.startDate,
+      endDate: session.endDate,
+      notes: session.notes,
+      isCompleted: session.isCompleted,
+      book: session.book.id ? {
+        id: session.book.id,
+        title: session.book.title,
+        isbn: session.book.isbn,
+        publicationDate: session.book.publicationDate,
+        description: session.book.description,
+        authorId: session.book.authorId,
+        categoryId: session.book.categoryId,
+        author: session.book.author.id ? session.book.author : undefined,
+        category: session.book.category.id ? session.book.category : undefined,
+      } : undefined,
+    };
+  }
+
+  async getReadingSessionsByBook(bookId: number): Promise<ReadingSessionWithDetails[]> {
+    const sessionsData = await db
+      .select({
+        id: readingSessions.id,
+        bookId: readingSessions.bookId,
+        startDate: readingSessions.startDate,
+        endDate: readingSessions.endDate,
+        notes: readingSessions.notes,
+        isCompleted: readingSessions.isCompleted,
+        book: {
+          id: books.id,
+          title: books.title,
+          isbn: books.isbn,
+          publicationDate: books.publicationDate,
+          description: books.description,
+          authorId: books.authorId,
+          categoryId: books.categoryId,
+          author: {
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          },
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+          },
+        },
+      })
+      .from(readingSessions)
+      .leftJoin(books, eq(readingSessions.bookId, books.id))
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id))
+      .where(eq(readingSessions.bookId, bookId));
+
+    return sessionsData.map(session => ({
+      id: session.id,
+      bookId: session.bookId,
+      startDate: session.startDate,
+      endDate: session.endDate,
+      notes: session.notes,
+      isCompleted: session.isCompleted,
+      book: session.book.id ? {
+        id: session.book.id,
+        title: session.book.title,
+        isbn: session.book.isbn,
+        publicationDate: session.book.publicationDate,
+        description: session.book.description,
+        authorId: session.book.authorId,
+        categoryId: session.book.categoryId,
+        author: session.book.author.id ? session.book.author : undefined,
+        category: session.book.category.id ? session.book.category : undefined,
+      } : undefined,
+    }));
+  }
+
+  async createReadingSession(insertSession: InsertReadingSession): Promise<ReadingSession> {
+    const [session] = await db
+      .insert(readingSessions)
+      .values(insertSession)
+      .returning();
+    return session;
+  }
+
+  async updateReadingSession(id: number, updates: Partial<InsertReadingSession>): Promise<ReadingSession | undefined> {
+    const [session] = await db
+      .update(readingSessions)
+      .set(updates)
+      .where(eq(readingSessions.id, id))
+      .returning();
+    return session || undefined;
+  }
+
+  async deleteReadingSession(id: number): Promise<boolean> {
+    const result = await db.delete(readingSessions).where(eq(readingSessions.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getCurrentReadingSessions(): Promise<ReadingSessionWithDetails[]> {
+    const sessionsData = await db
+      .select({
+        id: readingSessions.id,
+        bookId: readingSessions.bookId,
+        startDate: readingSessions.startDate,
+        endDate: readingSessions.endDate,
+        notes: readingSessions.notes,
+        isCompleted: readingSessions.isCompleted,
+        book: {
+          id: books.id,
+          title: books.title,
+          isbn: books.isbn,
+          publicationDate: books.publicationDate,
+          description: books.description,
+          authorId: books.authorId,
+          categoryId: books.categoryId,
+          author: {
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          },
+          category: {
+            id: categories.id,
+            name: categories.name,
+            description: categories.description,
+          },
+        },
+      })
+      .from(readingSessions)
+      .leftJoin(books, eq(readingSessions.bookId, books.id))
+      .leftJoin(authors, eq(books.authorId, authors.id))
+      .leftJoin(categories, eq(books.categoryId, categories.id))
+      .where(eq(readingSessions.isCompleted, false));
+
+    return sessionsData.map(session => ({
+      id: session.id,
+      bookId: session.bookId,
+      startDate: session.startDate,
+      endDate: session.endDate,
+      notes: session.notes,
+      isCompleted: session.isCompleted,
+      book: session.book.id ? {
+        id: session.book.id,
+        title: session.book.title,
+        isbn: session.book.isbn,
+        publicationDate: session.book.publicationDate,
+        description: session.book.description,
+        authorId: session.book.authorId,
+        categoryId: session.book.categoryId,
+        author: session.book.author.id ? session.book.author : undefined,
+        category: session.book.category.id ? session.book.category : undefined,
+      } : undefined,
+    }));
+  }
+
+  // Statistics methods
+  async getStats(): Promise<{
+    totalBooks: number;
+    totalAuthors: number;
+    currentlyReading: number;
+    booksRead: number;
+  }> {
+    const [totalBooks] = await db.select({ count: sql<number>`COUNT(*)` }).from(books);
+    const [totalAuthors] = await db.select({ count: sql<number>`COUNT(*)` }).from(authors);
+    const [currentlyReading] = await db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(readingSessions)
+      .where(eq(readingSessions.isCompleted, false));
+    const [booksRead] = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${readingSessions.bookId})` })
+      .from(readingSessions)
+      .where(eq(readingSessions.isCompleted, true));
+
+    return {
+      totalBooks: totalBooks.count,
+      totalAuthors: totalAuthors.count,
+      currentlyReading: currentlyReading.count,
+      booksRead: booksRead.count,
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();
