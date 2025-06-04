@@ -5,7 +5,7 @@ import { useCategories } from "@/hooks/use-categories";
 import { useAuthors } from "@/hooks/use-authors";
 import { useCreateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
-import { insertWorkSchema, type InsertWork } from "@shared/schema";
+import { insertWorkSchema, type InsertWork, formatAuthorName } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -172,7 +172,7 @@ export default function AddWorkModal({ isOpen, onClose }: AddWorkModalProps) {
                       htmlFor={`author-${author.id}`}
                       className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
-                      {author.name}
+                      {formatAuthorName(author)}
                     </label>
                   </div>
                 ))}

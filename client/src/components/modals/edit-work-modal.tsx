@@ -5,7 +5,7 @@ import { useCategories } from "@/hooks/use-categories";
 import { useAuthors } from "@/hooks/use-authors";
 import { useUpdateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
-import { insertWorkSchema, type InsertWork, type WorkWithDetails } from "@shared/schema";
+import { insertWorkSchema, type InsertWork, type WorkWithDetails, formatAuthorName } from "@shared/schema";
 import {
   Dialog,
   DialogContent,

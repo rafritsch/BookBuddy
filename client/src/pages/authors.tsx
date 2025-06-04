@@ -26,7 +26,8 @@ export default function Authors() {
     setShowEditModal(true);
   };
 
-  const handleDeleteAuthor = async (id: number, name: string) => {
+  const handleDeleteAuthor = async (id: number, author: Author) => {
+    const name = formatAuthorName(author);
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
       try {
         await deleteAuthorMutation.mutateAsync(id);
@@ -70,7 +71,7 @@ export default function Authors() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Author</TableHead>
-                    <TableHead>Biography</TableHead>
+                    <TableHead>Comments</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -90,13 +91,13 @@ export default function Authors() {
                               <UserPen className="w-5 h-5 text-muted-foreground" />
                             </div>
                             <div>
-                              <p className="text-sm font-medium">{author.name}</p>
+                              <p className="text-sm font-medium">{formatAuthorName(author)}</p>
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
                           <p className="text-sm text-muted-foreground line-clamp-2 max-w-md">
-                            {author.bio || "No biography available"}
+                            {author.comments || "No comments available"}
                           </p>
                         </TableCell>
                         <TableCell>
@@ -113,7 +114,7 @@ export default function Authors() {
                               size="sm" 
                               variant="ghost" 
                               className="text-muted-foreground hover:text-destructive"
-                              onClick={() => handleDeleteAuthor(author.id, author.name)}
+                              onClick={() => handleDeleteAuthor(author.id, author)}
                               disabled={deleteAuthorMutation.isPending}
                             >
                               <Trash2 className="w-4 h-4" />
