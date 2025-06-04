@@ -10,8 +10,16 @@ import { useWorks, useDeleteWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
 import AddWorkModal from "@/components/modals/add-work-modal";
 import EditWorkModal from "@/components/modals/edit-work-modal";
-import type { WorkWithDetails } from "@shared/schema";
-import { formatAuthorName } from "@shared/schema";
+import type { WorkWithDetails, Author } from "@shared/schema";
+
+// Format author name for Works: "Last Name, First Name Middle Name Extra"
+function formatAuthorNameForWorks(author: Author): string {
+  const parts = [author.lastName + ","];
+  if (author.firstName) parts.push(author.firstName);
+  if (author.middleName) parts.push(author.middleName);
+  if (author.extra) parts.push(author.extra);
+  return parts.join(' ');
+}
 
 export default function Works() {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -102,7 +110,7 @@ export default function Works() {
                             {work.authors && work.authors.length > 0 ? (
                               work.authors.map((author) => (
                                 <Badge key={author.id} variant="outline" className="text-xs">
-                                  {formatAuthorName(author)}
+                                  {formatAuthorNameForWorks(author)}
                                 </Badge>
                               ))
                             ) : (
