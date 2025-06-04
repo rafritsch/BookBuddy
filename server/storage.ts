@@ -10,6 +10,7 @@ import {
   type InsertUser,
   type Author,
   type InsertAuthor,
+  formatAuthorName,
   type Category,
   type InsertCategory,
   type Book,
@@ -109,11 +110,11 @@ export class MemStorage implements IStorage {
     const scienceFiction = this.createCategory({ name: "Science Fiction", description: "Science fiction and fantasy" });
 
     // Create default authors
-    const author1 = this.createAuthor({ name: "Harper Lee", bio: "American novelist known for To Kill a Mockingbird" });
-    const author2 = this.createAuthor({ name: "Eric Ries", bio: "Entrepreneur and author of The Lean Startup" });
-    const author3 = this.createAuthor({ name: "Robert C. Martin", bio: "Software engineer and author of Clean Code" });
-    const author4 = this.createAuthor({ name: "Frank Herbert", bio: "Science fiction author best known for Dune" });
-    const author5 = this.createAuthor({ name: "James Clear", bio: "Author and speaker focused on habits and decision making" });
+    const author1 = this.createAuthor({ firstName: "Harper", lastName: "Lee", middleName: "", extra: "", comments: "American novelist known for To Kill a Mockingbird" });
+    const author2 = this.createAuthor({ firstName: "Eric", lastName: "Ries", middleName: "", extra: "", comments: "Entrepreneur and author of The Lean Startup" });
+    const author3 = this.createAuthor({ firstName: "Robert", lastName: "Martin", middleName: "C.", extra: "", comments: "Software engineer and author of Clean Code" });
+    const author4 = this.createAuthor({ firstName: "Frank", lastName: "Herbert", middleName: "", extra: "", comments: "Science fiction author best known for Dune" });
+    const author5 = this.createAuthor({ firstName: "James", lastName: "Clear", middleName: "", extra: "", comments: "Author and speaker focused on habits and decision making" });
   }
 
   // User methods
@@ -144,9 +145,12 @@ export class MemStorage implements IStorage {
   async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {
     const id = this.currentId.authors++;
     const author: Author = { 
-      ...insertAuthor, 
       id,
-      bio: insertAuthor.bio || null
+      firstName: insertAuthor.firstName,
+      lastName: insertAuthor.lastName,
+      middleName: insertAuthor.middleName || null,
+      extra: insertAuthor.extra || null,
+      comments: insertAuthor.comments || null
     };
     this.authors.set(id, author);
     return author;
@@ -253,7 +257,7 @@ export class MemStorage implements IStorage {
     
     return books.filter(book => 
       book.title.toLowerCase().includes(lowercaseQuery) ||
-      book.author?.name.toLowerCase().includes(lowercaseQuery) ||
+      (book.author ? formatAuthorName(book.author).toLowerCase().includes(lowercaseQuery) : false) ||
       book.category?.name.toLowerCase().includes(lowercaseQuery) ||
       book.isbn?.toLowerCase().includes(lowercaseQuery)
     );

@@ -4,8 +4,11 @@ import { z } from "zod";
 
 export const authors = pgTable("authors", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  bio: text("bio"),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  middleName: text("middle_name"),
+  extra: text("extra"),
+  comments: text("comments"),
 });
 
 export const categories = pgTable("categories", {
@@ -72,6 +75,15 @@ export const insertReadingSessionSchema = createInsertSchema(readingSessions).om
 // Types
 export type Author = typeof authors.$inferSelect;
 export type InsertAuthor = z.infer<typeof insertAuthorSchema>;
+
+// Helper function to format author name
+export function formatAuthorName(author: Author): string {
+  const parts = [author.firstName];
+  if (author.middleName) parts.push(author.middleName);
+  parts.push(author.lastName);
+  if (author.extra) parts.push(author.extra);
+  return parts.join(' ');
+}
 
 export type Category = typeof categories.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
