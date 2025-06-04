@@ -37,8 +37,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const authorData = insertAuthorSchema.parse(req.body);
       const author = await storage.createAuthor(authorData);
       res.status(201).json(author);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid author data" });
+    } catch (error: any) {
+      if (error.message && error.message.includes("already exists")) {
+        res.status(409).json({ message: error.message });
+      } else {
+        res.status(400).json({ message: "Invalid author data" });
+      }
     }
   });
 
@@ -51,8 +55,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Author not found" });
       }
       res.json(author);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid author data" });
+    } catch (error: any) {
+      if (error.message && error.message.includes("already exists")) {
+        res.status(409).json({ message: error.message });
+      } else {
+        res.status(400).json({ message: "Invalid author data" });
+      }
     }
   });
 

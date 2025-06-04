@@ -65,7 +65,7 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
     try {
       await updateAuthorMutation.mutateAsync({
         id: author.id,
-        updates: data,
+        author: data,
       });
       toast({
         title: "Success",
