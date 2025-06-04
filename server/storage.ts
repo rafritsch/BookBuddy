@@ -24,7 +24,7 @@ import {
   type ReadingSessionWithDetails
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, ne, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -443,6 +443,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {
+    // Check for duplicate name combination
+    const existing = await db
+      .select()
+      .from(authors)
+      .where(
+        and(
+          eq(authors.firstName, insertAuthor.firstName),
+          eq(authors.lastName, insertAuthor.lastName),
+          eq(authors.middleName, insertAuthor.middleName || ''),
+          eq(authors.extra, insertAuthor.extra || '')
+        )
+      );
+
+    if (existing.length > 0) {
+      throw new Error('An author with this name combination already exists');
+    }
+
     const [author] = await db
       .insert(authors)
       .values(insertAuthor)
@@ -451,6 +468,39 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAuthor(id: number, updates: Partial<InsertAuthor>): Promise<Author | undefined> {
+    // Get current author to merge with updates
+    const currentAuthor = await this.getAuthor(id);
+    if (!currentAuthor) {
+      return undefined;
+    }
+
+    // Create complete author object with updates
+    const updatedAuthor = {
+      firstName: updates.firstName ?? currentAuthor.firstName,
+      lastName: updates.lastName ?? currentAuthor.lastName,
+      middleName: updates.middleName ?? currentAuthor.middleName ?? '',
+      extra: updates.extra ?? currentAuthor.extra ?? '',
+      comments: updates.comments ?? currentAuthor.comments,
+    };
+
+    // Check for duplicate name combination (excluding current author)
+    const existing = await db
+      .select()
+      .from(authors)
+      .where(
+        and(
+          eq(authors.firstName, updatedAuthor.firstName),
+          eq(authors.lastName, updatedAuthor.lastName),
+          eq(authors.middleName, updatedAuthor.middleName),
+          eq(authors.extra, updatedAuthor.extra),
+          ne(authors.id, id)
+        )
+      );
+
+    if (existing.length > 0) {
+      throw new Error('An author with this name combination already exists');
+    }
+
     const [author] = await db
       .update(authors)
       .set(updates)
