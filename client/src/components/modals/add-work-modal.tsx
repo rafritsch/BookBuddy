@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { X, Plus } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
 import { useAuthors } from "@/hooks/use-authors";
 import { useCreateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
-import { insertWorkSchema, type InsertWork, formatAuthorName } from "@shared/schema";
+import { insertWorkSchema, type InsertWork, formatAuthorName, type Author } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +30,8 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface AddWorkModalProps {
   isOpen: boolean;
@@ -42,6 +44,7 @@ export default function AddWorkModal({ isOpen, onClose }: AddWorkModalProps) {
   const createWorkMutation = useCreateWork();
   const { toast } = useToast();
   const [selectedAuthorIds, setSelectedAuthorIds] = useState<number[]>([]);
+  const [authorSearchQuery, setAuthorSearchQuery] = useState("");
 
   const form = useForm<InsertWork>({
     resolver: zodResolver(insertWorkSchema),

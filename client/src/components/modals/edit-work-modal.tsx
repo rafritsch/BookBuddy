@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { X, Plus } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
 import { useAuthors } from "@/hooks/use-authors";
 import { useUpdateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
-import { insertWorkSchema, type InsertWork, type WorkWithDetails, formatAuthorName } from "@shared/schema";
+import { insertWorkSchema, type InsertWork, type WorkWithDetails, formatAuthorName, type Author } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +30,8 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface EditWorkModalProps {
   work: WorkWithDetails | null;
@@ -43,6 +45,7 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
   const updateWorkMutation = useUpdateWork();
   const { toast } = useToast();
   const [selectedAuthorIds, setSelectedAuthorIds] = useState<number[]>([]);
+  const [authorSearchQuery, setAuthorSearchQuery] = useState("");
 
   const form = useForm<InsertWork>({
     resolver: zodResolver(insertWorkSchema),
@@ -64,6 +67,28 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
     }
   }, [work, form]);
 
+  // Get selected authors data
+  const selectedAuthors = useMemo(() => {
+    if (!authors) return [];
+    return authors.filter(author => selectedAuthorIds.includes(author.id));
+  }, [authors, selectedAuthorIds]);
+
+  // Filter authors for search results
+  const filteredAuthors = useMemo(() => {
+    if (!authors || !authorSearchQuery.trim()) return [];
+    
+    const query = authorSearchQuery.toLowerCase().trim();
+    return authors
+      .filter(author => 
+        // Search by last name primarily
+        author.lastName.toLowerCase().includes(query) ||
+        // Also search by first name
+        author.firstName.toLowerCase().includes(query)
+      )
+      .filter(author => !selectedAuthorIds.includes(author.id)) // Exclude already selected
+      .slice(0, 10); // Limit results
+  }, [authors, authorSearchQuery, selectedAuthorIds]);
+
   const onSubmit = async (data: InsertWork) => {
     if (!work) return;
     
@@ -83,6 +108,7 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
         description: "Work updated successfully",
       });
       form.reset();
+      setAuthorSearchQuery("");
       onClose();
     } catch (error) {
       toast({
@@ -93,12 +119,13 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
     }
   };
 
-  const handleAuthorToggle = (authorId: number) => {
-    setSelectedAuthorIds(prev => 
-      prev.includes(authorId) 
-        ? prev.filter(id => id !== authorId)
-        : [...prev, authorId]
-    );
+  const handleRemoveAuthor = (authorId: number) => {
+    setSelectedAuthorIds(prev => prev.filter(id => id !== authorId));
+  };
+
+  const handleAddAuthor = (author: Author) => {
+    setSelectedAuthorIds(prev => [...prev, author.id]);
+    setAuthorSearchQuery("");
   };
 
   if (!work) return null;
@@ -175,26 +202,75 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
 
             <div>
               <FormLabel>Authors *</FormLabel>
-              <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
-                {authors?.map((author) => (
-                  <div key={author.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`author-${author.id}`}
-                      checked={selectedAuthorIds.includes(author.id)}
-                      onCheckedChange={() => handleAuthorToggle(author.id)}
-                    />
-                    <label 
-                      htmlFor={`author-${author.id}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                    >
-                      {formatAuthorName(author)}
-                    </label>
+              
+              {/* Currently Selected Authors */}
+              <div className="mt-2 space-y-2">
+                {selectedAuthors.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">Selected authors:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedAuthors.map((author) => (
+                        <Badge key={author.id} variant="secondary" className="flex items-center gap-2">
+                          {formatAuthorName(author)}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-4 w-4 p-0 hover:bg-destructive hover:text-destructive-foreground"
+                            onClick={() => handleRemoveAuthor(author.id)}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
-                ))}
+                ) : (
+                  <p className="text-sm text-muted-foreground">No authors selected. Please add at least one author.</p>
+                )}
               </div>
-              {selectedAuthorIds.length === 0 && (
-                <p className="text-sm text-muted-foreground mt-2">Please select at least one author</p>
-              )}
+
+              {/* Author Search Input */}
+              <div className="mt-4">
+                <div className="relative">
+                  <Input
+                    placeholder="Search authors by last name..."
+                    value={authorSearchQuery}
+                    onChange={(e) => setAuthorSearchQuery(e.target.value)}
+                    className="pr-10"
+                  />
+                  <Plus className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                </div>
+                
+                {/* Search Results */}
+                {filteredAuthors.length > 0 && (
+                  <Card className="mt-2 max-h-48 overflow-y-auto">
+                    <CardContent className="p-2">
+                      <div className="space-y-1">
+                        {filteredAuthors.map((author) => (
+                          <Button
+                            key={author.id}
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-start h-auto p-2 text-left"
+                            onClick={() => handleAddAuthor(author)}
+                          >
+                            <div className="flex items-center justify-between w-full">
+                              <span className="text-sm">{formatAuthorName(author)}</span>
+                              <Plus className="h-3 w-3 text-muted-foreground" />
+                            </div>
+                          </Button>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+                
+                {authorSearchQuery.trim() && filteredAuthors.length === 0 && (
+                  <p className="text-sm text-muted-foreground mt-2">No matching authors found</p>
+                )}
+              </div>
             </div>
 
             <div className="flex justify-end space-x-4 pt-6 border-t border-border">
