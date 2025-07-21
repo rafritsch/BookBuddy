@@ -257,7 +257,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(session);
     } catch (error) {
       console.error("Reading session validation error:", error);
-      res.status(400).json({ message: "Invalid reading session data", error: error.message });
+      res.status(400).json({ message: "Invalid reading session data", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 

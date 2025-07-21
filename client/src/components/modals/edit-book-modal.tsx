@@ -44,7 +44,6 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
   const form = useForm<InsertBook>({
     resolver: zodResolver(insertBookSchema),
     defaultValues: {
-      title: book?.title || "",
       description: book?.description || "",
       isbn: book?.isbn || "",
       publicationDate: book?.publicationDate || "",
@@ -56,7 +55,6 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
   React.useEffect(() => {
     if (book) {
       form.reset({
-        title: book.title,
         description: book.description || "",
         isbn: book.isbn || "",
         publicationDate: book.publicationDate || "",
@@ -69,7 +67,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
     if (!book) return;
     
     try {
-      await updateBookMutation.mutateAsync({ id: book.id, updates: data });
+      await updateBookMutation.mutateAsync({ id: book.id, book: data });
       toast({
         title: "Success",
         description: "Book updated successfully",
@@ -94,24 +92,10 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter book title" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="workId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Work</FormLabel>
+                  <FormLabel>Work *</FormLabel>
                   <FormControl>
                     <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
                       <SelectTrigger>
@@ -138,7 +122,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
                 <FormItem>
                   <FormLabel>ISBN (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter ISBN" {...field} />
+                    <Input placeholder="Enter ISBN" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -152,7 +136,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
                 <FormItem>
                   <FormLabel>Publication Date (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="YYYY-MM-DD" {...field} />
+                    <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -166,7 +150,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
                 <FormItem>
                   <FormLabel>Description (Optional)</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Enter book description" {...field} />
+                    <Textarea placeholder="Enter book description" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

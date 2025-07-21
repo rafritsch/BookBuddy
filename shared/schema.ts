@@ -19,7 +19,6 @@ export const categories = pgTable("categories", {
 
 export const books = pgTable("books", {
   id: serial("id").primaryKey(),
-  title: text("title").notNull(),
   isbn: text("isbn"),
   publicationDate: date("publication_date"),
   description: text("description"),

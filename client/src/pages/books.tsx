@@ -59,7 +59,9 @@ export default function Books() {
   const sortedBooks = [...filteredBooks].sort((a, b) => {
     switch (sortBy) {
       case "title":
-        return a.title.localeCompare(b.title);
+        const titleA = a.work?.title || "";
+        const titleB = b.work?.title || "";
+        return titleA.localeCompare(titleB);
       case "author":
         const authorA = a.work?.authors?.[0] ? `${a.work.authors[0].firstName} ${a.work.authors[0].lastName}` : "";
         const authorB = b.work?.authors?.[0] ? `${b.work.authors[0].firstName} ${b.work.authors[0].lastName}` : "";
@@ -150,7 +152,7 @@ export default function Books() {
                               <Book className="w-4 h-4 text-muted-foreground" />
                             </div>
                             <div>
-                              <p className="text-sm font-medium">{book.title}</p>
+                              <p className="text-sm font-medium">{book.work?.title || "Unknown Title"}</p>
                               {book.description && (
                                 <p className="text-xs text-muted-foreground line-clamp-1">
                                   {book.description}
@@ -196,7 +198,7 @@ export default function Books() {
                               size="sm" 
                               variant="ghost" 
                               className="text-muted-foreground hover:text-destructive"
-                              onClick={() => handleDeleteBook(book.id, book.title)}
+                              onClick={() => handleDeleteBook(book.id, book.work?.title || "this book")}
                               disabled={deleteBookMutation.isPending}
                             >
                               <Trash2 className="w-4 h-4" />

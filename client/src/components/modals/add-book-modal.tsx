@@ -43,7 +43,6 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
   const form = useForm<InsertBook>({
     resolver: zodResolver(insertBookSchema),
     defaultValues: {
-      title: "",
       isbn: "",
       publicationDate: "",
       description: "",
@@ -79,24 +78,10 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter book title" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="workId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Work</FormLabel>
+                  <FormLabel>Work *</FormLabel>
                   <FormControl>
                     <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
                       <SelectTrigger>
@@ -123,7 +108,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
                 <FormItem>
                   <FormLabel>ISBN (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter ISBN" {...field} />
+                    <Input placeholder="Enter ISBN" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -137,7 +122,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
                 <FormItem>
                   <FormLabel>Publication Date (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="YYYY-MM-DD" {...field} />
+                    <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -151,7 +136,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
                 <FormItem>
                   <FormLabel>Description (Optional)</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Enter book description" {...field} />
+                    <Textarea placeholder="Enter book description" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
