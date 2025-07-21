@@ -120,7 +120,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
               name="publicationDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Publication Date (Optional)</FormLabel>
+                  <FormLabel>Publication Date</FormLabel>
                   <FormControl>
                     <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
                   </FormControl>

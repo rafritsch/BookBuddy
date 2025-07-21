@@ -27,6 +27,11 @@ export default function Books() {
   const deleteBookMutation = useDeleteBook();
   const { toast } = useToast();
 
+  const handleViewBook = (book: BookWithDetails) => {
+    setEditingBook(book);
+    setShowEditModal(true);
+  };
+
   const handleEditBook = (book: BookWithDetails) => {
     setEditingBook(book);
     setShowEditModal(true);
@@ -183,7 +188,12 @@ export default function Books() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">
-                            <Button size="sm" variant="ghost" className="text-primary hover:text-primary/80">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-primary hover:text-primary/80"
+                              onClick={() => handleViewBook(book)}
+                            >
                               <Eye className="w-4 h-4" />
                             </Button>
                             <Button 
