@@ -23,8 +23,7 @@ export const books = pgTable("books", {
   isbn: text("isbn"),
   publicationDate: date("publication_date"),
   description: text("description"),
-  authorId: integer("author_id").references(() => authors.id),
-  categoryId: integer("category_id").references(() => categories.id),
+  workId: integer("work_id").references(() => works.id).notNull(),
 });
 
 export const works = pgTable("works", {
@@ -105,8 +104,7 @@ export type InsertReadingSession = z.infer<typeof insertReadingSessionSchema>;
 
 // Extended types for joins
 export type BookWithDetails = Book & {
-  author?: Author;
-  category?: Category;
+  work?: WorkWithDetails;
 };
 
 export type WorkWithDetails = Work & {

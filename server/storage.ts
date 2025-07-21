@@ -207,21 +207,27 @@ export class MemStorage implements IStorage {
   // Book methods
   async getBooks(): Promise<BookWithDetails[]> {
     const books = Array.from(this.books.values());
-    return books.map(book => ({
-      ...book,
-      author: book.authorId ? this.authors.get(book.authorId) : undefined,
-      category: book.categoryId ? this.categories.get(book.categoryId) : undefined,
-    }));
+    const result: BookWithDetails[] = [];
+    
+    for (const book of books) {
+      const work = await this.getWork(book.workId);
+      result.push({
+        ...book,
+        work,
+      });
+    }
+    
+    return result;
   }
 
   async getBook(id: number): Promise<BookWithDetails | undefined> {
     const book = this.books.get(id);
     if (!book) return undefined;
 
+    const work = await this.getWork(book.workId);
     return {
       ...book,
-      author: book.authorId ? this.authors.get(book.authorId) : undefined,
-      category: book.categoryId ? this.categories.get(book.categoryId) : undefined,
+      work,
     };
   }
 
@@ -233,8 +239,6 @@ export class MemStorage implements IStorage {
       description: insertBook.description || null,
       isbn: insertBook.isbn || null,
       publicationDate: insertBook.publicationDate || null,
-      authorId: insertBook.authorId || null,
-      categoryId: insertBook.categoryId || null
     };
     this.books.set(id, book);
     return book;
@@ -257,12 +261,29 @@ export class MemStorage implements IStorage {
     const books = await this.getBooks();
     const lowercaseQuery = query.toLowerCase();
     
-    return books.filter(book => 
-      book.title.toLowerCase().includes(lowercaseQuery) ||
-      (book.author ? formatAuthorName(book.author).toLowerCase().includes(lowercaseQuery) : false) ||
-      book.category?.name.toLowerCase().includes(lowercaseQuery) ||
-      book.isbn?.toLowerCase().includes(lowercaseQuery)
-    );
+    return books.filter(book => {
+      // Search by book title
+      if (book.title.toLowerCase().includes(lowercaseQuery)) return true;
+      
+      // Search by ISBN
+      if (book.isbn?.toLowerCase().includes(lowercaseQuery)) return true;
+      
+      // Search by work details
+      if (book.work) {
+        // Search by work title
+        if (book.work.title.toLowerCase().includes(lowercaseQuery)) return true;
+        
+        // Search by authors
+        if (book.work.authors?.some(author => 
+          formatAuthorName(author).toLowerCase().includes(lowercaseQuery)
+        )) return true;
+        
+        // Search by category
+        if (book.work.category?.name.toLowerCase().includes(lowercaseQuery)) return true;
+      }
+      
+      return false;
+    });
   }
 
   // Reading session methods
@@ -525,7 +546,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAuthor(id: number): Promise<boolean> {
     const result = await db.delete(authors).where(eq(authors.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Category methods
@@ -557,7 +578,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCategory(id: number): Promise<boolean> {
     const result = await db.delete(categories).where(eq(categories.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Book methods
@@ -569,81 +590,43 @@ export class DatabaseStorage implements IStorage {
         isbn: books.isbn,
         publicationDate: books.publicationDate,
         description: books.description,
-        authorId: books.authorId,
-        categoryId: books.categoryId,
-        author: {
-          id: authors.id,
-          firstName: authors.firstName,
-          lastName: authors.lastName,
-          middleName: authors.middleName,
-          extra: authors.extra,
-          comments: authors.comments,
-        },
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-        },
+        workId: books.workId,
       })
-      .from(books)
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id));
+      .from(books);
 
-    return booksData.map(book => ({
-      id: book.id,
-      title: book.title,
-      isbn: book.isbn,
-      publicationDate: book.publicationDate,
-      description: book.description,
-      authorId: book.authorId,
-      categoryId: book.categoryId,
-      author: book.author.id ? book.author : undefined,
-      category: book.category.id ? book.category : undefined,
-    }));
+    // Get work details for each book
+    const booksWithDetails = await Promise.all(
+      booksData.map(async (book) => {
+        const work = await this.getWork(book.workId);
+        return {
+          ...book,
+          work,
+        };
+      })
+    );
+
+    return booksWithDetails;
   }
 
   async getBook(id: number): Promise<BookWithDetails | undefined> {
-    const bookData = await db
+    const [book] = await db
       .select({
         id: books.id,
         title: books.title,
         isbn: books.isbn,
         publicationDate: books.publicationDate,
         description: books.description,
-        authorId: books.authorId,
-        categoryId: books.categoryId,
-        author: {
-          id: authors.id,
-          firstName: authors.firstName,
-          lastName: authors.lastName,
-          middleName: authors.middleName,
-          extra: authors.extra,
-          comments: authors.comments,
-        },
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-        },
+        workId: books.workId,
       })
       .from(books)
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id))
       .where(eq(books.id, id));
 
-    if (bookData.length === 0) return undefined;
+    if (!book) return undefined;
 
-    const book = bookData[0];
+    const work = await this.getWork(book.workId);
     return {
-      id: book.id,
-      title: book.title,
-      isbn: book.isbn,
-      publicationDate: book.publicationDate,
-      description: book.description,
-      authorId: book.authorId,
-      categoryId: book.categoryId,
-      author: book.author.id ? book.author : undefined,
-      category: book.category.id ? book.category : undefined,
+      ...book,
+      work,
     };
   }
 
@@ -666,54 +649,36 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBook(id: number): Promise<boolean> {
     const result = await db.delete(books).where(eq(books.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async searchBooks(query: string): Promise<BookWithDetails[]> {
-    const booksData = await db
-      .select({
-        id: books.id,
-        title: books.title,
-        isbn: books.isbn,
-        publicationDate: books.publicationDate,
-        description: books.description,
-        authorId: books.authorId,
-        categoryId: books.categoryId,
-        author: {
-          id: authors.id,
-          firstName: authors.firstName,
-          lastName: authors.lastName,
-          middleName: authors.middleName,
-          extra: authors.extra,
-          comments: authors.comments,
-        },
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-        },
-      })
-      .from(books)
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id))
-      .where(sql`
-        LOWER(${books.title}) LIKE LOWER(${'%' + query + '%'}) OR
-        LOWER(${books.isbn}) LIKE LOWER(${'%' + query + '%'}) OR
-        LOWER(CONCAT(${authors.firstName}, ' ', ${authors.lastName})) LIKE LOWER(${'%' + query + '%'}) OR
-        LOWER(${categories.name}) LIKE LOWER(${'%' + query + '%'})
-      `);
-
-    return booksData.map(book => ({
-      id: book.id,
-      title: book.title,
-      isbn: book.isbn,
-      publicationDate: book.publicationDate,
-      description: book.description,
-      authorId: book.authorId,
-      categoryId: book.categoryId,
-      author: book.author.id ? book.author : undefined,
-      category: book.category.id ? book.category : undefined,
-    }));
+    const allBooks = await this.getBooks();
+    const lowercaseQuery = query.toLowerCase();
+    
+    return allBooks.filter(book => {
+      // Search by book title
+      if (book.title.toLowerCase().includes(lowercaseQuery)) return true;
+      
+      // Search by ISBN
+      if (book.isbn?.toLowerCase().includes(lowercaseQuery)) return true;
+      
+      // Search by work details
+      if (book.work) {
+        // Search by work title
+        if (book.work.title.toLowerCase().includes(lowercaseQuery)) return true;
+        
+        // Search by authors
+        if (book.work.authors?.some(author => 
+          formatAuthorName(author).toLowerCase().includes(lowercaseQuery)
+        )) return true;
+        
+        // Search by category
+        if (book.work.category?.name.toLowerCase().includes(lowercaseQuery)) return true;
+      }
+      
+      return false;
+    });
   }
 
   // Work methods
@@ -754,7 +719,7 @@ export class DatabaseStorage implements IStorage {
           title: work.title,
           categoryId: work.categoryId,
           copyrightDate: work.copyrightDate,
-          category: work.category.id ? work.category : undefined,
+          category: work.category?.id ? work.category : undefined,
           authors: workAuthorsData,
         };
       })
@@ -801,7 +766,7 @@ export class DatabaseStorage implements IStorage {
       title: workData.title,
       categoryId: workData.categoryId,
       copyrightDate: workData.copyrightDate,
-      category: workData.category.id ? workData.category : undefined,
+      category: workData.category?.id ? workData.category : undefined,
       authors: workAuthorsData,
     };
   }
@@ -853,7 +818,7 @@ export class DatabaseStorage implements IStorage {
     
     // Delete the work
     const result = await db.delete(works).where(eq(works.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Reading session methods
@@ -864,116 +829,48 @@ export class DatabaseStorage implements IStorage {
         bookId: readingSessions.bookId,
         startDate: readingSessions.startDate,
         endDate: readingSessions.endDate,
+        progress: readingSessions.progress,
+        totalPages: readingSessions.totalPages,
         notes: readingSessions.notes,
         isCompleted: readingSessions.isCompleted,
-        book: {
-          id: books.id,
-          title: books.title,
-          isbn: books.isbn,
-          publicationDate: books.publicationDate,
-          description: books.description,
-          authorId: books.authorId,
-          categoryId: books.categoryId,
-          author: {
-            id: authors.id,
-            firstName: authors.firstName,
-            lastName: authors.lastName,
-            middleName: authors.middleName,
-            extra: authors.extra,
-            comments: authors.comments,
-          },
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-          },
-        },
       })
-      .from(readingSessions)
-      .leftJoin(books, eq(readingSessions.bookId, books.id))
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id));
+      .from(readingSessions);
 
-    return sessionsData.map(session => ({
-      id: session.id,
-      bookId: session.bookId,
-      startDate: session.startDate,
-      endDate: session.endDate,
-      notes: session.notes,
-      isCompleted: session.isCompleted,
-      book: session.book.id ? {
-        id: session.book.id,
-        title: session.book.title,
-        isbn: session.book.isbn,
-        publicationDate: session.book.publicationDate,
-        description: session.book.description,
-        authorId: session.book.authorId,
-        categoryId: session.book.categoryId,
-        author: session.book.author.id ? session.book.author : undefined,
-        category: session.book.category.id ? session.book.category : undefined,
-      } : undefined,
-    }));
+    // Get book details for each session
+    const sessionsWithDetails = await Promise.all(
+      sessionsData.map(async (session) => {
+        const book = await this.getBook(session.bookId);
+        return {
+          ...session,
+          book,
+        };
+      })
+    );
+
+    return sessionsWithDetails;
   }
 
   async getReadingSession(id: number): Promise<ReadingSessionWithDetails | undefined> {
-    const sessionData = await db
+    const [session] = await db
       .select({
         id: readingSessions.id,
         bookId: readingSessions.bookId,
         startDate: readingSessions.startDate,
         endDate: readingSessions.endDate,
+        progress: readingSessions.progress,
+        totalPages: readingSessions.totalPages,
         notes: readingSessions.notes,
         isCompleted: readingSessions.isCompleted,
-        book: {
-          id: books.id,
-          title: books.title,
-          isbn: books.isbn,
-          publicationDate: books.publicationDate,
-          description: books.description,
-          authorId: books.authorId,
-          categoryId: books.categoryId,
-          author: {
-            id: authors.id,
-            firstName: authors.firstName,
-            lastName: authors.lastName,
-            middleName: authors.middleName,
-            extra: authors.extra,
-            comments: authors.comments,
-          },
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-          },
-        },
       })
       .from(readingSessions)
-      .leftJoin(books, eq(readingSessions.bookId, books.id))
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id))
       .where(eq(readingSessions.id, id));
 
-    if (sessionData.length === 0) return undefined;
+    if (!session) return undefined;
 
-    const session = sessionData[0];
+    const book = await this.getBook(session.bookId);
     return {
-      id: session.id,
-      bookId: session.bookId,
-      startDate: session.startDate,
-      endDate: session.endDate,
-      notes: session.notes,
-      isCompleted: session.isCompleted,
-      book: session.book.id ? {
-        id: session.book.id,
-        title: session.book.title,
-        isbn: session.book.isbn,
-        publicationDate: session.book.publicationDate,
-        description: session.book.description,
-        authorId: session.book.authorId,
-        categoryId: session.book.categoryId,
-        author: session.book.author.id ? session.book.author : undefined,
-        category: session.book.category.id ? session.book.category : undefined,
-      } : undefined,
+      ...session,
+      book,
     };
   }
 
@@ -984,56 +881,26 @@ export class DatabaseStorage implements IStorage {
         bookId: readingSessions.bookId,
         startDate: readingSessions.startDate,
         endDate: readingSessions.endDate,
+        progress: readingSessions.progress,
+        totalPages: readingSessions.totalPages,
         notes: readingSessions.notes,
         isCompleted: readingSessions.isCompleted,
-        book: {
-          id: books.id,
-          title: books.title,
-          isbn: books.isbn,
-          publicationDate: books.publicationDate,
-          description: books.description,
-          authorId: books.authorId,
-          categoryId: books.categoryId,
-          author: {
-            id: authors.id,
-            firstName: authors.firstName,
-            lastName: authors.lastName,
-            middleName: authors.middleName,
-            extra: authors.extra,
-            comments: authors.comments,
-          },
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-          },
-        },
       })
       .from(readingSessions)
-      .leftJoin(books, eq(readingSessions.bookId, books.id))
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id))
       .where(eq(readingSessions.bookId, bookId));
 
-    return sessionsData.map(session => ({
-      id: session.id,
-      bookId: session.bookId,
-      startDate: session.startDate,
-      endDate: session.endDate,
-      notes: session.notes,
-      isCompleted: session.isCompleted,
-      book: session.book.id ? {
-        id: session.book.id,
-        title: session.book.title,
-        isbn: session.book.isbn,
-        publicationDate: session.book.publicationDate,
-        description: session.book.description,
-        authorId: session.book.authorId,
-        categoryId: session.book.categoryId,
-        author: session.book.author.id ? session.book.author : undefined,
-        category: session.book.category.id ? session.book.category : undefined,
-      } : undefined,
-    }));
+    // Get book details for each session
+    const sessionsWithDetails = await Promise.all(
+      sessionsData.map(async (session) => {
+        const book = await this.getBook(session.bookId);
+        return {
+          ...session,
+          book,
+        };
+      })
+    );
+
+    return sessionsWithDetails;
   }
 
   async createReadingSession(insertSession: InsertReadingSession): Promise<ReadingSession> {
@@ -1055,7 +922,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteReadingSession(id: number): Promise<boolean> {
     const result = await db.delete(readingSessions).where(eq(readingSessions.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getCurrentReadingSessions(): Promise<ReadingSessionWithDetails[]> {
@@ -1065,56 +932,26 @@ export class DatabaseStorage implements IStorage {
         bookId: readingSessions.bookId,
         startDate: readingSessions.startDate,
         endDate: readingSessions.endDate,
+        progress: readingSessions.progress,
+        totalPages: readingSessions.totalPages,
         notes: readingSessions.notes,
         isCompleted: readingSessions.isCompleted,
-        book: {
-          id: books.id,
-          title: books.title,
-          isbn: books.isbn,
-          publicationDate: books.publicationDate,
-          description: books.description,
-          authorId: books.authorId,
-          categoryId: books.categoryId,
-          author: {
-            id: authors.id,
-            firstName: authors.firstName,
-            lastName: authors.lastName,
-            middleName: authors.middleName,
-            extra: authors.extra,
-            comments: authors.comments,
-          },
-          category: {
-            id: categories.id,
-            name: categories.name,
-            description: categories.description,
-          },
-        },
       })
       .from(readingSessions)
-      .leftJoin(books, eq(readingSessions.bookId, books.id))
-      .leftJoin(authors, eq(books.authorId, authors.id))
-      .leftJoin(categories, eq(books.categoryId, categories.id))
       .where(eq(readingSessions.isCompleted, false));
 
-    return sessionsData.map(session => ({
-      id: session.id,
-      bookId: session.bookId,
-      startDate: session.startDate,
-      endDate: session.endDate,
-      notes: session.notes,
-      isCompleted: session.isCompleted,
-      book: session.book.id ? {
-        id: session.book.id,
-        title: session.book.title,
-        isbn: session.book.isbn,
-        publicationDate: session.book.publicationDate,
-        description: session.book.description,
-        authorId: session.book.authorId,
-        categoryId: session.book.categoryId,
-        author: session.book.author.id ? session.book.author : undefined,
-        category: session.book.category.id ? session.book.category : undefined,
-      } : undefined,
-    }));
+    // Get book details for each session
+    const sessionsWithDetails = await Promise.all(
+      sessionsData.map(async (session) => {
+        const book = await this.getBook(session.bookId);
+        return {
+          ...session,
+          book,
+        };
+      })
+    );
+
+    return sessionsWithDetails;
   }
 
   // Statistics methods
