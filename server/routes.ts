@@ -151,7 +151,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(books);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch books" });
+      console.error("Books fetch error:", error);
+      res.status(500).json({ message: "Failed to fetch books", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -170,11 +171,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/books", async (req, res) => {
     try {
+      console.log("Book create request body:", req.body);
       const bookData = insertBookSchema.parse(req.body);
+      console.log("Parsed book data:", bookData);
       const book = await storage.createBook(bookData);
+      console.log("Created book:", book);
       res.status(201).json(book);
     } catch (error) {
-      res.status(400).json({ message: "Invalid book data" });
+      console.error("Book creation error:", error);
+      res.status(400).json({ message: "Invalid book data", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 

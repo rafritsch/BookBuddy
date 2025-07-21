@@ -262,8 +262,6 @@ export class MemStorage implements IStorage {
     const lowercaseQuery = query.toLowerCase();
     
     return books.filter(book => {
-      // Search by book title
-      if (book.title.toLowerCase().includes(lowercaseQuery)) return true;
       
       // Search by ISBN
       if (book.isbn?.toLowerCase().includes(lowercaseQuery)) return true;
@@ -586,7 +584,6 @@ export class DatabaseStorage implements IStorage {
     const booksData = await db
       .select({
         id: books.id,
-        title: books.title,
         isbn: books.isbn,
         publicationDate: books.publicationDate,
         description: books.description,
@@ -612,7 +609,6 @@ export class DatabaseStorage implements IStorage {
     const [book] = await db
       .select({
         id: books.id,
-        title: books.title,
         isbn: books.isbn,
         publicationDate: books.publicationDate,
         description: books.description,
@@ -657,8 +653,6 @@ export class DatabaseStorage implements IStorage {
     const lowercaseQuery = query.toLowerCase();
     
     return allBooks.filter(book => {
-      // Search by book title
-      if (book.title.toLowerCase().includes(lowercaseQuery)) return true;
       
       // Search by ISBN
       if (book.isbn?.toLowerCase().includes(lowercaseQuery)) return true;
