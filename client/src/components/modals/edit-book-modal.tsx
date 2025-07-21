@@ -1,8 +1,7 @@
 import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuthors } from "@/hooks/use-authors";
-import { useCategories } from "@/hooks/use-categories";
+import { useWorks } from "@/hooks/use-works";
 import { useUpdateBook } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
 import { insertBookSchema, type InsertBook, type BookWithDetails, formatAuthorName } from "@shared/schema";
@@ -38,8 +37,7 @@ interface EditBookModalProps {
 }
 
 export default function EditBookModal({ book, isOpen, onClose }: EditBookModalProps) {
-  const { data: authors } = useAuthors();
-  const { data: categories } = useCategories();
+  const { data: works } = useWorks();
   const updateBookMutation = useUpdateBook();
   const { toast } = useToast();
 
@@ -50,8 +48,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
       description: book?.description || "",
       isbn: book?.isbn || "",
       publicationDate: book?.publicationDate || "",
-      authorId: book?.authorId || 0,
-      categoryId: book?.categoryId || 0,
+      workId: book?.workId || 0,
     },
   });
 
@@ -63,8 +60,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
         description: book.description || "",
         isbn: book.isbn || "",
         publicationDate: book.publicationDate || "",
-        authorId: book.authorId,
-        categoryId: book.categoryId,
+        workId: book.workId,
       });
     }
   }, [book, form]);
@@ -73,12 +69,11 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
     if (!book) return;
     
     try {
-      await updateBookMutation.mutateAsync({ id: book.id, book: data });
+      await updateBookMutation.mutateAsync({ id: book.id, updates: data });
       toast({
         title: "Success",
         description: "Book updated successfully",
       });
-      form.reset();
       onClose();
     } catch (error) {
       toast({
@@ -89,24 +84,75 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
     }
   };
 
-  if (!book) return null;
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Book</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title *</FormLabel>
+                  <FormLabel>Title</FormLabel>
                   <FormControl>
                     <Input placeholder="Enter book title" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="workId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Work</FormLabel>
+                  <FormControl>
+                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a work" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {works?.map((work) => (
+                          <SelectItem key={work.id} value={work.id.toString()}>
+                            {work.title} {work.authors && work.authors.length > 0 && `- ${work.authors.map(a => formatAuthorName(a)).join(", ")}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isbn"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>ISBN (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter ISBN" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="publicationDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Publication Date (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="YYYY-MM-DD" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -118,117 +164,16 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>Description (Optional)</FormLabel>
                   <FormControl>
-                    <Textarea 
-                      rows={3} 
-                      placeholder="Brief description of the book" 
-                      {...field}
-                      value={field.value || ""}
-                    />
+                    <Textarea placeholder="Enter book description" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="authorId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Author *</FormLabel>
-                    <Select 
-                      value={field.value?.toString() || ""} 
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an author" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {authors?.map((author) => (
-                          <SelectItem key={author.id} value={author.id.toString()}>
-                            {formatAuthorName(author)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="categoryId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Category *</FormLabel>
-                    <Select 
-                      value={field.value?.toString() || ""} 
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {categories?.map((category) => (
-                          <SelectItem key={category.id} value={category.id.toString()}>
-                            {category.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="isbn"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ISBN</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="978-0000000000" 
-                        {...field}
-                        value={field.value || ""}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="publicationDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Publication Date</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="e.g., 1960" 
-                        {...field}
-                        value={field.value || ""}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="flex justify-end space-x-4 pt-6 border-t border-border">
+            <div className="flex justify-end space-x-2">
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancel
               </Button>

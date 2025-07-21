@@ -53,7 +53,7 @@ export default function Books() {
   // Filter and sort books
   const filteredBooks = books?.filter(book => {
     if (categoryFilter === "all") return true;
-    return book.category?.name === categoryFilter;
+    return book.work?.category?.name === categoryFilter;
   }) || [];
 
   const sortedBooks = [...filteredBooks].sort((a, b) => {
@@ -61,7 +61,9 @@ export default function Books() {
       case "title":
         return a.title.localeCompare(b.title);
       case "author":
-        return (a.author?.name || "").localeCompare(b.author?.name || "");
+        const authorA = a.work?.authors?.[0] ? `${a.work.authors[0].firstName} ${a.work.authors[0].lastName}` : "";
+        const authorB = b.work?.authors?.[0] ? `${b.work.authors[0].firstName} ${b.work.authors[0].lastName}` : "";
+        return authorA.localeCompare(authorB);
       case "oldest":
         return a.id - b.id;
       case "newest":
@@ -157,11 +159,17 @@ export default function Books() {
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell>{book.author?.name || "Unknown Author"}</TableCell>
                         <TableCell>
-                          {book.category && (
+                          {book.work?.authors && book.work.authors.length > 0 ? (
+                            book.work.authors.map(author => `${author.firstName} ${author.lastName}`).join(", ")
+                          ) : (
+                            "Unknown Author"
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {book.work?.category && (
                             <Badge variant="secondary">
-                              {book.category.name}
+                              {book.work.category.name}
                             </Badge>
                           )}
                         </TableCell>
