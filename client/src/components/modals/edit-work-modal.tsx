@@ -38,9 +38,10 @@ interface EditWorkModalProps {
   work: WorkWithDetails | null;
   isOpen: boolean;
   onClose: () => void;
+  onAddBook?: () => void;
 }
 
-export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalProps) {
+export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: EditWorkModalProps) {
   const { data: categories } = useCategories();
   const { data: authors } = useAuthors();
   const updateWorkMutation = useUpdateWork();
@@ -279,7 +280,7 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
               <Button 
                 type="button" 
                 variant="outline" 
-                onClick={() => setShowAddBookModal(true)}
+                onClick={onAddBook || (() => setShowAddBookModal(true))}
                 className="flex items-center gap-2"
               >
                 <BookPlus className="w-4 h-4" />
@@ -298,11 +299,13 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
         </Form>
       </DialogContent>
       
-      <AddBookFromWorkModal
-        work={work}
-        isOpen={showAddBookModal}
-        onClose={() => setShowAddBookModal(false)}
-      />
+      {!onAddBook && (
+        <AddBookFromWorkModal
+          work={work}
+          isOpen={showAddBookModal}
+          onClose={() => setShowAddBookModal(false)}
+        />
+      )}
     </Dialog>
   );
 }
