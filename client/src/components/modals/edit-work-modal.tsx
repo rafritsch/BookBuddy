@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, Plus } from "lucide-react";
+import { X, Plus, BookPlus } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
 import { useAuthors } from "@/hooks/use-authors";
 import { useUpdateWork } from "@/hooks/use-works";
@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import AddBookFromWorkModal from "./add-book-from-work-modal";
 
 interface EditWorkModalProps {
   work: WorkWithDetails | null;
@@ -46,6 +47,7 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
   const { toast } = useToast();
   const [selectedAuthorIds, setSelectedAuthorIds] = useState<number[]>([]);
   const [authorSearchQuery, setAuthorSearchQuery] = useState("");
+  const [showAddBookModal, setShowAddBookModal] = useState(false);
 
   const form = useForm<InsertWork>({
     resolver: zodResolver(insertWorkSchema),
@@ -273,17 +275,34 @@ export default function EditWorkModal({ work, isOpen, onClose }: EditWorkModalPr
               </div>
             </div>
 
-            <div className="flex justify-end space-x-4 pt-6 border-t border-border">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
+            <div className="flex justify-between pt-6 border-t border-border">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setShowAddBookModal(true)}
+                className="flex items-center gap-2"
+              >
+                <BookPlus className="w-4 h-4" />
+                Add Book
               </Button>
-              <Button type="submit" disabled={updateWorkMutation.isPending}>
-                {updateWorkMutation.isPending ? "Updating..." : "Update Work"}
-              </Button>
+              <div className="flex space-x-2">
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateWorkMutation.isPending}>
+                  {updateWorkMutation.isPending ? "Updating..." : "Update Work"}
+                </Button>
+              </div>
             </div>
           </form>
         </Form>
       </DialogContent>
+      
+      <AddBookFromWorkModal
+        work={work}
+        isOpen={showAddBookModal}
+        onClose={() => setShowAddBookModal(false)}
+      />
     </Dialog>
   );
 }
