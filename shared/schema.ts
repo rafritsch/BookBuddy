@@ -22,6 +22,7 @@ export const books = pgTable("books", {
   isbn: text("isbn"),
   publicationDate: date("publication_date"),
   description: text("description"),
+  type: text("type").default("Full Size").notNull(),
   workId: integer("work_id").references(() => works.id).notNull(),
 });
 
@@ -64,8 +65,21 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
   id: true,
 });
 
+export const bookTypes = [
+  "Folio",
+  "Leather", 
+  "Full Size",
+  "Paperback",
+  "Oversize",
+  "Audible",
+  "E-Book",
+  "Other"
+] as const;
+
 export const insertBookSchema = createInsertSchema(books).omit({
   id: true,
+}).extend({
+  type: z.enum(bookTypes).default("Full Size"),
 });
 
 export const insertWorkSchema = createInsertSchema(works).omit({

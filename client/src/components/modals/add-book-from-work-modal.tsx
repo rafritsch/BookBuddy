@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateBook } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
-import { insertBookSchema, type InsertBook, type WorkWithDetails, formatAuthorName } from "@shared/schema";
+import { insertBookSchema, type InsertBook, type WorkWithDetails, formatAuthorName, bookTypes } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface AddBookFromWorkModalProps {
   work: WorkWithDetails | null;
@@ -39,6 +46,7 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
       isbn: "",
       publicationDate: "",
       description: "",
+      type: "Full Size",
       workId: work?.id || 0,
     },
   });
@@ -63,6 +71,7 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
         isbn: "",
         publicationDate: "", 
         description: "",
+        type: "Full Size",
         workId: work.id,
       });
       onClose();
@@ -136,6 +145,31 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
                   <FormLabel>Publication Date</FormLabel>
                   <FormControl>
                     <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type</FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select book type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bookTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

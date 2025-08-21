@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useWorks } from "@/hooks/use-works";
 import { useUpdateBook } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
-import { insertBookSchema, type InsertBook, type BookWithDetails, formatAuthorName } from "@shared/schema";
+import { insertBookSchema, type InsertBook, type BookWithDetails, formatAuthorName, bookTypes } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
       description: book?.description || "",
       isbn: book?.isbn || "",
       publicationDate: book?.publicationDate || "",
+      type: book?.type || "Full Size",
       workId: book?.workId || 0,
     },
   });
@@ -58,6 +59,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
         description: book.description || "",
         isbn: book.isbn || "",
         publicationDate: book.publicationDate || "",
+        type: book.type || "Full Size",
         workId: book.workId,
       });
     }
@@ -137,6 +139,31 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
                   <FormLabel>Publication Date</FormLabel>
                   <FormControl>
                     <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type</FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select book type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bookTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

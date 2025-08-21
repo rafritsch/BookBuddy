@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertBookSchema, formatAuthorName } from "@shared/schema";
+import { insertBookSchema, formatAuthorName, bookTypes } from "@shared/schema";
 import type { InsertBook } from "@shared/schema";
 import {
   Dialog,
@@ -46,6 +46,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       isbn: "",
       publicationDate: "",
       description: "",
+      type: "Full Size",
       workId: 0,
     },
   });
@@ -123,6 +124,31 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
                   <FormLabel>Publication Date</FormLabel>
                   <FormControl>
                     <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type</FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select book type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bookTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
