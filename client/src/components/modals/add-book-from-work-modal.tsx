@@ -46,6 +46,7 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
       isbn: "",
       publicationDate: "",
       description: "",
+      location: "",
       type: "Full Size",
       workId: work?.id || 0,
     },
@@ -71,6 +72,7 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
         isbn: "",
         publicationDate: "", 
         description: "",
+        location: "",
         type: "Full Size",
         workId: work.id,
       });
@@ -185,6 +187,25 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
                   <FormControl>
                     <Textarea 
                       placeholder="Enter book description (differences from the work)" 
+                      {...field} 
+                      value={field.value || ""} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Location (Optional)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter book location (e.g., Library, Shelf A3, etc.)" 
+                      maxLength={80}
                       {...field} 
                       value={field.value || ""} 
                     />

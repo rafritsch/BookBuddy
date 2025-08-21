@@ -137,6 +137,7 @@ export default function Books() {
                     <TableHead>Author</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Type</TableHead>
+                    <TableHead>Location</TableHead>
                     <TableHead>ISBN</TableHead>
                     <TableHead>Publication Year</TableHead>
                     <TableHead>Actions</TableHead>
@@ -145,7 +146,7 @@ export default function Books() {
                 <TableBody>
                   {sortedBooks.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                         {searchQuery ? "No books found matching your search." : "No books found. Add your first book to get started!"}
                       </TableCell>
                     </TableRow>
@@ -185,6 +186,9 @@ export default function Books() {
                           <Badge variant="outline">
                             {book.type || "Full Size"}
                           </Badge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground text-sm">
+                          {book.location || "—"}
                         </TableCell>
                         <TableCell className="text-muted-foreground font-mono text-xs">
                           {book.isbn || "—"}

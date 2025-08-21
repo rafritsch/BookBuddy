@@ -22,6 +22,7 @@ export const books = pgTable("books", {
   isbn: text("isbn"),
   publicationDate: text("publication_date"),
   description: text("description"),
+  location: text("location"),
   type: text("type").default("Full Size").notNull(),
   workId: integer("work_id").references(() => works.id).notNull(),
 });
@@ -84,6 +85,7 @@ export const insertBookSchema = createInsertSchema(books).omit({
     if (!val || val === "") return true; // Allow empty
     return /^\d{4}$/.test(val); // Must be exactly 4 digits
   }, "Publication date must be a 4-digit year (e.g., 2024)"),
+  location: z.string().max(80, "Location must be 80 characters or less").optional(),
 });
 
 export const insertWorkSchema = createInsertSchema(works).omit({

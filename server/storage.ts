@@ -587,6 +587,7 @@ export class DatabaseStorage implements IStorage {
         isbn: books.isbn,
         publicationDate: books.publicationDate,
         description: books.description,
+        location: books.location,
         type: books.type,
         workId: books.workId,
       })
@@ -613,6 +614,7 @@ export class DatabaseStorage implements IStorage {
         isbn: books.isbn,
         publicationDate: books.publicationDate,
         description: books.description,
+        location: books.location,
         type: books.type,
         workId: books.workId,
       })

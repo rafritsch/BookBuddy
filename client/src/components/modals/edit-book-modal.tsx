@@ -47,6 +47,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
       description: book?.description || "",
       isbn: book?.isbn || "",
       publicationDate: book?.publicationDate || "",
+      location: book?.location || "",
       type: book?.type || "Full Size",
       workId: book?.workId || 0,
     },
@@ -59,6 +60,7 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
         description: book.description || "",
         isbn: book.isbn || "",
         publicationDate: book.publicationDate || "",
+        location: book.location || "",
         type: book.type || "Full Size",
         workId: book.workId,
       });
@@ -178,6 +180,25 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
                   <FormLabel>Description (Optional)</FormLabel>
                   <FormControl>
                     <Textarea placeholder="Enter book description" {...field} value={field.value || ""} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Location (Optional)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter book location (e.g., Library, Shelf A3, etc.)" 
+                      maxLength={80}
+                      {...field} 
+                      value={field.value || ""} 
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
