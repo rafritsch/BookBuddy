@@ -136,9 +136,9 @@ export default function EditBookModal({ book, isOpen, onClose }: EditBookModalPr
               name="publicationDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Publication Date</FormLabel>
+                  <FormLabel>Publication Year</FormLabel>
                   <FormControl>
-                    <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
+                    <Input placeholder="YYYY" maxLength={4} {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -80,6 +80,10 @@ export const insertBookSchema = createInsertSchema(books).omit({
   id: true,
 }).extend({
   type: z.enum(bookTypes).default("Full Size"),
+  publicationDate: z.string().optional().refine((val) => {
+    if (!val || val === "") return true; // Allow empty
+    return /^\d{4}$/.test(val); // Must be exactly 4 digits
+  }, "Publication date must be a 4-digit year (e.g., 2024)"),
 });
 
 export const insertWorkSchema = createInsertSchema(works).omit({

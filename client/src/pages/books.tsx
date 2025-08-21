@@ -138,7 +138,7 @@ export default function Books() {
                     <TableHead>Category</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>ISBN</TableHead>
-                    <TableHead>Publication Date</TableHead>
+                    <TableHead>Publication Year</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>

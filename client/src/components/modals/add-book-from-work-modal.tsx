@@ -142,9 +142,9 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
               name="publicationDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Publication Date</FormLabel>
+                  <FormLabel>Publication Year</FormLabel>
                   <FormControl>
-                    <Input placeholder="YYYY-MM-DD" {...field} value={field.value || ""} />
+                    <Input placeholder="YYYY" maxLength={4} {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
