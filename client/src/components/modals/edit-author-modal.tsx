@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
 import { insertAuthorSchema } from "@shared/schema";
 import type { InsertAuthor, Author } from "@shared/schema";
 import {
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { useUpdateAuthor } from "@/hooks/use-authors";
 import { useToast } from "@/hooks/use-toast";
 import ErrorDialog from "@/components/ui/error-dialog";
+import AddWorkFromAuthorModal from "@/components/modals/add-work-from-author-modal";
 
 interface EditAuthorModalProps {
   isOpen: boolean;
@@ -33,6 +35,7 @@ interface EditAuthorModalProps {
 export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorModalProps) {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [showAddWorkModal, setShowAddWorkModal] = useState(false);
   const updateAuthorMutation = useUpdateAuthor();
   const { toast } = useToast();
 
@@ -188,13 +191,25 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
               )}
             />
 
-            <div className="flex justify-end space-x-4 pt-6 border-t border-border">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
+            <div className="flex justify-between items-center pt-6 border-t border-border">
+              <Button 
+                type="button" 
+                variant="secondary" 
+                onClick={() => setShowAddWorkModal(true)}
+                className="flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Add Work
               </Button>
-              <Button type="submit" disabled={updateAuthorMutation.isPending}>
-                {updateAuthorMutation.isPending ? "Updating..." : "Update Author"}
-              </Button>
+              
+              <div className="flex space-x-2">
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateAuthorMutation.isPending}>
+                  {updateAuthorMutation.isPending ? "Updating..." : "Update Author"}
+                </Button>
+              </div>
             </div>
           </form>
         </Form>
@@ -204,6 +219,12 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
         onClose={() => setShowErrorDialog(false)}
         title="Duplicate Author"
         message={errorMessage}
+      />
+      
+      <AddWorkFromAuthorModal
+        author={author}
+        isOpen={showAddWorkModal}
+        onClose={() => setShowAddWorkModal(false)}
       />
     </Dialog>
   );
