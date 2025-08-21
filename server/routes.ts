@@ -174,6 +174,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Book create request body:", req.body);
       const bookData = insertBookSchema.parse(req.body);
       console.log("Parsed book data:", bookData);
+      
+      // Convert empty publication date to null
+      if (bookData.publicationDate === "") {
+        bookData.publicationDate = null;
+      }
+      
       const book = await storage.createBook(bookData);
       console.log("Created book:", book);
       res.status(201).json(book);
@@ -187,6 +193,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const bookData = insertBookSchema.partial().parse(req.body);
+      
+      // Convert empty publication date to null
+      if (bookData.publicationDate === "") {
+        bookData.publicationDate = null;
+      }
+      
       const book = await storage.updateBook(id, bookData);
       if (!book) {
         return res.status(404).json({ message: "Book not found" });
