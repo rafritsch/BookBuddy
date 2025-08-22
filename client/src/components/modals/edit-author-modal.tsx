@@ -223,11 +223,6 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
                         >
                           <div className="flex-1 min-w-0">
                             <div className="font-medium text-base truncate">{work.title}</div>
-                            <div className="text-sm text-muted-foreground mt-1">
-                              {work.copyrightDate && (
-                                <span>{work.copyrightDate}</span>
-                              )}
-                            </div>
                           </div>
                           <Edit className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
