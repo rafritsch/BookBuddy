@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
 import { useCreateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { insertWorkSchema, type InsertWork, formatAuthorName, type Author } from "@shared/schema";
 import {
   Dialog,
@@ -42,6 +43,7 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
   const { data: categories } = useCategories();
   const createWorkMutation = useCreateWork();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const form = useForm<InsertWork>({
     resolver: zodResolver(insertWorkSchema),
@@ -76,6 +78,12 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
         title: "Success",
         description: "Work created successfully with author assigned",
       });
+      
+      // Invalidate the works by author cache to refresh the list
+      if (author) {
+        queryClient.invalidateQueries({ queryKey: ["/api/authors", author.id, "works"] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/works"] });
       
       form.reset({
         title: "",
