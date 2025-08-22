@@ -49,6 +49,7 @@ export interface IStorage {
   // Book methods
   getBooks(): Promise<BookWithDetails[]>;
   getBook(id: number): Promise<BookWithDetails | undefined>;
+  getBooksByWork(workId: number): Promise<Book[]>;
   createBook(book: InsertBook): Promise<Book>;
   updateBook(id: number, book: Partial<InsertBook>): Promise<Book | undefined>;
   deleteBook(id: number): Promise<boolean>;
@@ -232,6 +233,11 @@ export class MemStorage implements IStorage {
     };
   }
 
+  async getBooksByWork(workId: number): Promise<Book[]> {
+    const books = Array.from(this.books.values());
+    return books.filter(book => book.workId === workId);
+  }
+
   async createBook(insertBook: InsertBook): Promise<Book> {
     const id = this.currentId.books++;
     const book: Book = { 
@@ -240,6 +246,7 @@ export class MemStorage implements IStorage {
       description: insertBook.description || null,
       isbn: insertBook.isbn || null,
       publicationDate: insertBook.publicationDate || null,
+      location: insertBook.location || null,
     };
     this.books.set(id, book);
     return book;
@@ -647,6 +654,13 @@ export class DatabaseStorage implements IStorage {
       ...book,
       work,
     };
+  }
+
+  async getBooksByWork(workId: number): Promise<Book[]> {
+    return await db
+      .select()
+      .from(books)
+      .where(eq(books.workId, workId));
   }
 
   async createBook(insertBook: InsertBook): Promise<Book> {

@@ -222,6 +222,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Works routes
+  app.get("/api/works/:id/books", async (req, res) => {
+    try {
+      const workId = parseInt(req.params.id);
+      const books = await storage.getBooksByWork(workId);
+      res.json(books);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch books by work" });
+    }
+  });
+
   // Reading sessions routes
   app.get("/api/reading-sessions", async (req, res) => {
     try {

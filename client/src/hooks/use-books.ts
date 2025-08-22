@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { BookWithDetails, InsertBook } from "@shared/schema";
+import type { BookWithDetails, InsertBook, Book } from "@shared/schema";
 
 export function useBooks(searchQuery?: string) {
   return useQuery({
@@ -22,6 +22,18 @@ export function useBook(id: number) {
       if (!response.ok) throw new Error("Failed to fetch book");
       return response.json() as Promise<BookWithDetails>;
     },
+  });
+}
+
+export function useBooksByWork(workId: number) {
+  return useQuery({
+    queryKey: ["/api/works", workId, "books"],
+    queryFn: async () => {
+      const response = await fetch(`/api/works/${workId}/books`, { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to fetch books by work");
+      return response.json() as Promise<Book[]>;
+    },
+    enabled: !!workId,
   });
 }
 

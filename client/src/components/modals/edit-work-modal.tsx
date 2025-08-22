@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, Plus, BookPlus } from "lucide-react";
+import { X, Plus, BookPlus, Edit } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
 import { useAuthors } from "@/hooks/use-authors";
 import { useUpdateWork } from "@/hooks/use-works";
+import { useBooksByWork } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
 import { insertWorkSchema, type InsertWork, type WorkWithDetails, formatAuthorName, type Author } from "@shared/schema";
 import {
@@ -32,7 +33,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import AddBookFromWorkModal from "./add-book-from-work-modal";
+import EditBookModal from "./edit-book-modal";
 
 interface EditWorkModalProps {
   work: WorkWithDetails | null;
@@ -45,10 +48,13 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
   const { data: categories } = useCategories();
   const { data: authors } = useAuthors();
   const updateWorkMutation = useUpdateWork();
+  const { data: workBooks } = useBooksByWork(work?.id || 0);
   const { toast } = useToast();
   const [selectedAuthorIds, setSelectedAuthorIds] = useState<number[]>([]);
   const [authorSearchQuery, setAuthorSearchQuery] = useState("");
   const [showAddBookModal, setShowAddBookModal] = useState(false);
+  const [editingBook, setEditingBook] = useState<any>(null);
+  const [showEditBookModal, setShowEditBookModal] = useState(false);
 
   const form = useForm<InsertWork>({
     resolver: zodResolver(insertWorkSchema),
@@ -129,6 +135,11 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
   const handleAddAuthor = (author: Author) => {
     setSelectedAuthorIds(prev => [...prev, author.id]);
     setAuthorSearchQuery("");
+  };
+
+  const handleEditBook = (book: any) => {
+    setEditingBook(book);
+    setShowEditBookModal(true);
   };
 
   if (!work) return null;
@@ -276,6 +287,45 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
               </div>
             </div>
 
+            {/* Books List */}
+            <div>
+              <FormLabel>Books ({workBooks?.length || 0})</FormLabel>
+              <p className="text-sm text-muted-foreground mt-1">
+                Books currently matching this work (up to 3 displayed)
+              </p>
+              
+              {workBooks && workBooks.length > 0 ? (
+                <ScrollArea className="h-24 w-full border rounded-md mt-2">
+                  <div className="p-2 space-y-2">
+                    {workBooks.slice(0, 3).map((book) => (
+                      <div
+                        key={book.id}
+                        className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer group"
+                        onClick={() => handleEditBook(book)}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-sm font-medium">{book.type}</span>
+                            {book.location && (
+                              <>
+                                <span className="text-muted-foreground">•</span>
+                                <span className="text-sm text-muted-foreground">{book.location}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <Edit className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              ) : (
+                <p className="text-sm text-muted-foreground mt-2 p-3 border rounded-md bg-muted/20">
+                  No books found for this work
+                </p>
+              )}
+            </div>
+
             <div className="flex justify-between pt-6 border-t border-border">
               <Button 
                 type="button" 
@@ -306,6 +356,15 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
           onClose={() => setShowAddBookModal(false)}
         />
       )}
+      
+      <EditBookModal
+        book={editingBook}
+        isOpen={showEditBookModal}
+        onClose={() => {
+          setShowEditBookModal(false);
+          setEditingBook(null);
+        }}
+      />
     </Dialog>
   );
 }
