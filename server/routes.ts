@@ -325,6 +325,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/authors/:id/works", async (req, res) => {
+    try {
+      const authorId = parseInt(req.params.id);
+      const works = await storage.getWorksByAuthor(authorId);
+      res.json(works);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch works by author" });
+    }
+  });
+
   app.get("/api/works/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);

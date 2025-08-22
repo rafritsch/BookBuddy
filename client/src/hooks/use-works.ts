@@ -24,6 +24,18 @@ export function useWork(id: number) {
   });
 }
 
+export function useWorksByAuthor(authorId: number) {
+  return useQuery({
+    queryKey: ["/api/authors", authorId, "works"],
+    queryFn: async () => {
+      const response = await fetch(`/api/authors/${authorId}/works`, { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to fetch works by author");
+      return response.json() as Promise<WorkWithDetails[]>;
+    },
+    enabled: !!authorId,
+  });
+}
+
 export function useCreateWork() {
   const queryClient = useQueryClient();
   

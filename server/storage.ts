@@ -57,6 +57,7 @@ export interface IStorage {
   // Work methods
   getWorks(): Promise<WorkWithDetails[]>;
   getWork(id: number): Promise<WorkWithDetails | undefined>;
+  getWorksByAuthor(authorId: number): Promise<WorkWithDetails[]>;
   createWork(work: InsertWork, authorIds: number[]): Promise<Work>;
   updateWork(id: number, work: Partial<InsertWork>, authorIds?: number[]): Promise<Work | undefined>;
   deleteWork(id: number): Promise<boolean>;
@@ -376,6 +377,24 @@ export class MemStorage implements IStorage {
       category,
       authors: workAuthors,
     };
+  }
+
+  async getWorksByAuthor(authorId: number): Promise<WorkWithDetails[]> {
+    const allWorks = await this.getWorks();
+    const worksForAuthor = allWorks.filter(work => 
+      work.authors?.some(author => author.id === authorId)
+    );
+    
+    // Sort by title, then by copyright date
+    return worksForAuthor.sort((a, b) => {
+      const titleComparison = a.title.localeCompare(b.title);
+      if (titleComparison !== 0) return titleComparison;
+      
+      // If titles are the same, sort by copyright date
+      const aDate = a.copyrightDate || '';
+      const bDate = b.copyrightDate || '';
+      return aDate.localeCompare(bDate);
+    });
   }
 
   async createWork(insertWork: InsertWork, authorIds: number[]): Promise<Work> {
@@ -767,6 +786,55 @@ export class DatabaseStorage implements IStorage {
       category: workData.category?.id ? workData.category : undefined,
       authors: workAuthorsData,
     };
+  }
+
+  async getWorksByAuthor(authorId: number): Promise<WorkWithDetails[]> {
+    const worksData = await db
+      .select({
+        id: works.id,
+        title: works.title,
+        categoryId: works.categoryId,
+        copyrightDate: works.copyrightDate,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+      })
+      .from(works)
+      .leftJoin(categories, eq(works.categoryId, categories.id))
+      .innerJoin(workAuthors, eq(works.id, workAuthors.workId))
+      .where(eq(workAuthors.authorId, authorId))
+      .orderBy(works.title, works.copyrightDate);
+
+    // Get all authors for each work (not just the filtered author)
+    const worksWithAuthors = await Promise.all(
+      worksData.map(async (work) => {
+        const workAuthorsData = await db
+          .select({
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          })
+          .from(workAuthors)
+          .innerJoin(authors, eq(workAuthors.authorId, authors.id))
+          .where(eq(workAuthors.workId, work.id));
+
+        return {
+          id: work.id,
+          title: work.title,
+          categoryId: work.categoryId,
+          copyrightDate: work.copyrightDate,
+          category: work.category?.id ? work.category : undefined,
+          authors: workAuthorsData,
+        };
+      })
+    );
+
+    return worksWithAuthors;
   }
 
   async createWork(insertWork: InsertWork, authorIds: number[]): Promise<Work> {

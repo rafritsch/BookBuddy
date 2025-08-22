@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus } from "lucide-react";
+import { Plus, Edit } from "lucide-react";
 import { insertAuthorSchema } from "@shared/schema";
-import type { InsertAuthor, Author } from "@shared/schema";
+import type { InsertAuthor, Author, WorkWithDetails } from "@shared/schema";
+import { useWorksByAuthor } from "@/hooks/use-works";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,9 @@ import { useUpdateAuthor } from "@/hooks/use-authors";
 import { useToast } from "@/hooks/use-toast";
 import ErrorDialog from "@/components/ui/error-dialog";
 import AddWorkFromAuthorModal from "@/components/modals/add-work-from-author-modal";
+import EditWorkModal from "@/components/modals/edit-work-modal";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
 
 interface EditAuthorModalProps {
   isOpen: boolean;
@@ -36,8 +40,17 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [showErrorDialog, setShowErrorDialog] = useState(false);
   const [showAddWorkModal, setShowAddWorkModal] = useState(false);
+  const [showEditWorkModal, setShowEditWorkModal] = useState(false);
+  const [editingWork, setEditingWork] = useState<WorkWithDetails | null>(null);
   const updateAuthorMutation = useUpdateAuthor();
   const { toast } = useToast();
+  
+  const { data: authorWorks, isLoading: worksLoading } = useWorksByAuthor(author?.id || 0);
+
+  const handleEditWork = (work: WorkWithDetails) => {
+    setEditingWork(work);
+    setShowEditWorkModal(true);
+  };
 
   const form = useForm<InsertAuthor>({
     resolver: zodResolver(insertAuthorSchema),
@@ -191,6 +204,53 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
               )}
             />
 
+            {/* Works by Author Section */}
+            {author && (
+              <div className="pt-6 border-t border-border">
+                <h4 className="text-sm font-medium mb-3">Works by this Author</h4>
+                {worksLoading ? (
+                  <div className="text-sm text-muted-foreground">Loading works...</div>
+                ) : !authorWorks || authorWorks.length === 0 ? (
+                  <div className="text-sm text-muted-foreground">No works found for this author.</div>
+                ) : (
+                  <ScrollArea className="h-32 w-full border rounded-md">
+                    <div className="p-3 space-y-2">
+                      {authorWorks.slice(0, 10).map((work) => (
+                        <div
+                          key={work.id}
+                          className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer group"
+                          onClick={() => handleEditWork(work)}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm truncate">{work.title}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {work.copyrightDate && (
+                                <span>{work.copyrightDate}</span>
+                              )}
+                              {work.category && (
+                                <>
+                                  {work.copyrightDate && " • "}
+                                  <Badge variant="outline" className="text-xs">
+                                    {work.category.name}
+                                  </Badge>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <Edit className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      ))}
+                      {authorWorks.length > 10 && (
+                        <div className="text-xs text-muted-foreground text-center py-1">
+                          Showing first 10 of {authorWorks.length} works
+                        </div>
+                      )}
+                    </div>
+                  </ScrollArea>
+                )}
+              </div>
+            )}
+
             <div className="flex justify-between items-center pt-6 border-t border-border">
               <Button 
                 type="button" 
@@ -225,6 +285,15 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
         author={author}
         isOpen={showAddWorkModal}
         onClose={() => setShowAddWorkModal(false)}
+      />
+      
+      <EditWorkModal
+        work={editingWork}
+        isOpen={showEditWorkModal}
+        onClose={() => {
+          setShowEditWorkModal(false);
+          setEditingWork(null);
+        }}
       />
     </Dialog>
   );
