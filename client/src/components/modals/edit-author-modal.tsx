@@ -107,7 +107,7 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Edit Author</DialogTitle>
         </DialogHeader>
@@ -213,31 +213,23 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
                 ) : !authorWorks || authorWorks.length === 0 ? (
                   <div className="text-sm text-muted-foreground">No works found for this author.</div>
                 ) : (
-                  <ScrollArea className="h-32 w-full border rounded-md">
-                    <div className="p-3 space-y-2">
+                  <ScrollArea className="h-64 w-full border rounded-md">
+                    <div className="p-4 space-y-3">
                       {authorWorks.slice(0, 10).map((work) => (
                         <div
                           key={work.id}
-                          className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer group"
+                          className="flex items-center justify-between p-3 rounded-md hover:bg-muted/50 cursor-pointer group"
                           onClick={() => handleEditWork(work)}
                         >
                           <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm truncate">{work.title}</div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="font-medium text-base truncate">{work.title}</div>
+                            <div className="text-sm text-muted-foreground mt-1">
                               {work.copyrightDate && (
                                 <span>{work.copyrightDate}</span>
                               )}
-                              {work.category && (
-                                <>
-                                  {work.copyrightDate && " • "}
-                                  <Badge variant="outline" className="text-xs">
-                                    {work.category.name}
-                                  </Badge>
-                                </>
-                              )}
                             </div>
                           </div>
-                          <Edit className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <Edit className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       ))}
                       {authorWorks.length > 10 && (
