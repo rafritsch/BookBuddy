@@ -6,7 +6,8 @@ import {
   Tags, 
   Bookmark, 
   PieChart,
-  FileText
+  FileText,
+  Library
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export default function Sidebar() {
     { name: "Works", href: "/works", icon: FileText },
     { name: "Authors", href: "/authors", icon: UserPen },
     { name: "Categories", href: "/categories", icon: Tags },
+    { name: "Series", href: "/series", icon: Library },
     { name: "Reading Sessions", href: "/reading-sessions", icon: Bookmark },
     { name: "Reports", href: "/reports", icon: PieChart },
   ];

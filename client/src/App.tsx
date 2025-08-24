@@ -9,6 +9,7 @@ import Books from "@/pages/books";
 import Works from "@/pages/works";
 import Authors from "@/pages/authors";
 import Categories from "@/pages/categories";
+import SeriesPage from "@/pages/series";
 import ReadingSessions from "@/pages/reading-sessions";
 import Reports from "@/pages/reports";
 import Sidebar from "@/components/layout/sidebar";
@@ -24,6 +25,7 @@ function Router() {
           <Route path="/works" component={Works} />
           <Route path="/authors" component={Authors} />
           <Route path="/categories" component={Categories} />
+          <Route path="/series" component={SeriesPage} />
           <Route path="/reading-sessions" component={ReadingSessions} />
           <Route path="/reports" component={Reports} />
           <Route component={NotFound} />

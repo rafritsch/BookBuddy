@@ -228,9 +228,9 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
                   <FormItem>
                     <FormLabel>Series (Optional)</FormLabel>
                     <Select 
-                      value={field.value?.toString() || ""} 
+                      value={field.value?.toString() || "none"} 
                       onValueChange={(value) => {
-                        const seriesId = value ? parseInt(value) : null;
+                        const seriesId = value === "none" ? null : parseInt(value);
                         field.onChange(seriesId);
                         // Reset series position when series changes
                         if (!seriesId) {
@@ -244,7 +244,7 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">No Series</SelectItem>
+                        <SelectItem value="none">No Series</SelectItem>
                         {series?.map((s) => (
                           <SelectItem key={s.id} value={s.id.toString()}>
                             {s.title}
