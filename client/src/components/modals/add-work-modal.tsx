@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X, Plus } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
+import { useSeries } from "@/hooks/use-series";
 import { useAuthors } from "@/hooks/use-authors";
 import { useCreateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
@@ -40,6 +41,7 @@ interface AddWorkModalProps {
 
 export default function AddWorkModal({ isOpen, onClose }: AddWorkModalProps) {
   const { data: categories } = useCategories();
+  const { data: series } = useSeries();
   const { data: authors } = useAuthors();
   const createWorkMutation = useCreateWork();
   const { toast } = useToast();
@@ -52,6 +54,8 @@ export default function AddWorkModal({ isOpen, onClose }: AddWorkModalProps) {
       title: "",
       categoryId: 0,
       copyrightDate: "",
+      seriesId: null,
+      seriesPosition: null,
     },
   });
 
@@ -93,7 +97,13 @@ export default function AddWorkModal({ isOpen, onClose }: AddWorkModalProps) {
         title: "Success",
         description: "Work added successfully",
       });
-      form.reset();
+      form.reset({
+        title: "",
+        categoryId: 0,
+        copyrightDate: "",
+        seriesId: null,
+        seriesPosition: null,
+      });
       setSelectedAuthorIds([]);
       setAuthorSearchQuery("");
       onClose();
@@ -182,6 +192,70 @@ export default function AddWorkModal({ isOpen, onClose }: AddWorkModalProps) {
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField
+                control={form.control}
+                name="seriesId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Series (Optional)</FormLabel>
+                    <Select 
+                      value={field.value?.toString() || ""} 
+                      onValueChange={(value) => {
+                        const seriesId = value ? parseInt(value) : null;
+                        field.onChange(seriesId);
+                        // Reset series position when series changes
+                        if (!seriesId) {
+                          form.setValue("seriesPosition", null);
+                        }
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a series" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="">No Series</SelectItem>
+                        {series?.map((s) => (
+                          <SelectItem key={s.id} value={s.id.toString()}>
+                            {s.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="seriesPosition"
+                render={({ field }) => {
+                  const selectedSeriesId = form.watch("seriesId");
+                  const isDisabled = !selectedSeriesId;
+                  
+                  return (
+                    <FormItem>
+                      <FormLabel>Series Position</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number"
+                          placeholder={isDisabled ? "Select a series first" : "e.g., 1"}
+                          disabled={isDisabled}
+                          {...field}
+                          value={field.value || ""}
+                          onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : null)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
             </div>
 

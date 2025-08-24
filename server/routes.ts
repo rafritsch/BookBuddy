@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { 
   insertAuthorSchema,
   insertCategorySchema,
+  insertSeriesSchema,
   insertBookSchema,
   insertReadingSessionSchema
 } from "@shared/schema";
@@ -134,6 +135,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  // Series routes
+  app.get("/api/series", async (req, res) => {
+    try {
+      const series = await storage.getSeries();
+      res.json(series);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch series" });
+    }
+  });
+
+  app.get("/api/series/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const series = await storage.getSeriesById(id);
+      if (!series) {
+        return res.status(404).json({ message: "Series not found" });
+      }
+      res.json(series);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch series" });
+    }
+  });
+
+  app.post("/api/series", async (req, res) => {
+    try {
+      const seriesData = insertSeriesSchema.parse(req.body);
+      const series = await storage.createSeries(seriesData);
+      res.status(201).json(series);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid series data" });
+    }
+  });
+
+  app.put("/api/series/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const seriesData = insertSeriesSchema.partial().parse(req.body);
+      const series = await storage.updateSeries(id, seriesData);
+      if (!series) {
+        return res.status(404).json({ message: "Series not found" });
+      }
+      res.json(series);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid series data" });
+    }
+  });
+
+  app.delete("/api/series/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteSeries(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Series not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete series" });
     }
   });
 

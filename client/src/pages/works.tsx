@@ -81,6 +81,7 @@ export default function Works() {
                     <TableHead>Work</TableHead>
                     <TableHead>Authors</TableHead>
                     <TableHead>Category</TableHead>
+                    <TableHead>Series</TableHead>
                     <TableHead>Copyright Date</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
@@ -88,7 +89,7 @@ export default function Works() {
                 <TableBody>
                   {!works || works.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                         No works found. Add your first work to get started!
                       </TableCell>
                     </TableRow>
@@ -123,6 +124,22 @@ export default function Works() {
                             <Badge variant="secondary">
                               {work.category.name}
                             </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {work.series ? (
+                            <div className="flex flex-col space-y-1">
+                              <Badge variant="outline" className="text-xs w-fit">
+                                {work.series.title}
+                              </Badge>
+                              {work.seriesPosition && (
+                                <span className="text-xs text-muted-foreground">
+                                  #{work.seriesPosition}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
                           )}
                         </TableCell>
                         <TableCell className="text-muted-foreground">

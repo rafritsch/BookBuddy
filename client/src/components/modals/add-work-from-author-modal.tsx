@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { useCategories } from "@/hooks/use-categories";
+import { useSeries } from "@/hooks/use-series";
 import { useCreateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -41,6 +42,7 @@ interface AddWorkFromAuthorModalProps {
 
 export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddWorkFromAuthorModalProps) {
   const { data: categories } = useCategories();
+  const { data: series } = useSeries();
   const createWorkMutation = useCreateWork();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -51,6 +53,8 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
       title: "",
       categoryId: 0,
       copyrightDate: "",
+      seriesId: null,
+      seriesPosition: null,
     },
   });
 
@@ -89,6 +93,8 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
         title: "",
         categoryId: 0,
         copyrightDate: "",
+        seriesId: null,
+        seriesPosition: null,
       });
       onClose();
     } catch (error) {
@@ -169,11 +175,73 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
                 <FormItem>
                   <FormLabel>Copyright Date</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter copyright date (optional)" {...field} />
+                    <Input placeholder="Enter copyright date (optional)" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
+            />
+
+            <FormField
+              control={form.control}
+              name="seriesId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Series (Optional)</FormLabel>
+                  <Select 
+                    value={field.value?.toString() || ""} 
+                    onValueChange={(value) => {
+                      const seriesId = value ? parseInt(value) : null;
+                      field.onChange(seriesId);
+                      // Reset series position when series changes
+                      if (!seriesId) {
+                        form.setValue("seriesPosition", null);
+                      }
+                    }}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a series" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="">No Series</SelectItem>
+                      {series?.map((s) => (
+                        <SelectItem key={s.id} value={s.id.toString()}>
+                          {s.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="seriesPosition"
+              render={({ field }) => {
+                const selectedSeriesId = form.watch("seriesId");
+                const isDisabled = !selectedSeriesId;
+                
+                return (
+                  <FormItem>
+                    <FormLabel>Series Position</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="number"
+                        placeholder={isDisabled ? "Select a series first" : "e.g., 1"}
+                        disabled={isDisabled}
+                        {...field}
+                        value={field.value || ""}
+                        onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : null)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
 
             <div className="flex justify-end space-x-2 pt-4">

@@ -2,6 +2,7 @@ import {
   users, 
   authors, 
   categories, 
+  series,
   books,
   works,
   workAuthors,
@@ -13,6 +14,8 @@ import {
   formatAuthorName,
   type Category,
   type InsertCategory,
+  type Series,
+  type InsertSeries,
   type Book,
   type InsertBook,
   type BookWithDetails,
@@ -45,6 +48,13 @@ export interface IStorage {
   createCategory(category: InsertCategory): Promise<Category>;
   updateCategory(id: number, category: Partial<InsertCategory>): Promise<Category | undefined>;
   deleteCategory(id: number): Promise<boolean>;
+
+  // Series methods
+  getSeries(): Promise<Series[]>;
+  getSeriesById(id: number): Promise<Series | undefined>;
+  createSeries(series: InsertSeries): Promise<Series>;
+  updateSeries(id: number, series: Partial<InsertSeries>): Promise<Series | undefined>;
+  deleteSeries(id: number): Promise<boolean>;
 
   // Book methods
   getBooks(): Promise<BookWithDetails[]>;
@@ -85,21 +95,23 @@ export class MemStorage implements IStorage {
   private users: Map<number, User>;
   private authors: Map<number, Author>;
   private categories: Map<number, Category>;
+  private series: Map<number, Series>;
   private books: Map<number, Book>;
   private works: Map<number, Work>;
   private workAuthorRelations: Map<number, number[]>; // workId -> authorIds
   private readingSessions: Map<number, ReadingSession>;
-  private currentId: { users: number; authors: number; categories: number; books: number; works: number; sessions: number };
+  private currentId: { users: number; authors: number; categories: number; series: number; books: number; works: number; sessions: number };
 
   constructor() {
     this.users = new Map();
     this.authors = new Map();
     this.categories = new Map();
+    this.series = new Map();
     this.books = new Map();
     this.works = new Map();
     this.workAuthorRelations = new Map();
     this.readingSessions = new Map();
-    this.currentId = { users: 1, authors: 1, categories: 1, books: 1, works: 1, sessions: 1 };
+    this.currentId = { users: 1, authors: 1, categories: 1, series: 1, books: 1, works: 1, sessions: 1 };
 
     // Initialize with some default data
     this.initializeData();
@@ -204,6 +216,39 @@ export class MemStorage implements IStorage {
 
   async deleteCategory(id: number): Promise<boolean> {
     return this.categories.delete(id);
+  }
+
+  // Series methods
+  async getSeries(): Promise<Series[]> {
+    return Array.from(this.series.values());
+  }
+
+  async getSeriesById(id: number): Promise<Series | undefined> {
+    return this.series.get(id);
+  }
+
+  async createSeries(insertSeries: InsertSeries): Promise<Series> {
+    const id = this.currentId.series++;
+    const series: Series = { 
+      ...insertSeries, 
+      id,
+      notes: insertSeries.notes || null
+    };
+    this.series.set(id, series);
+    return series;
+  }
+
+  async updateSeries(id: number, updates: Partial<InsertSeries>): Promise<Series | undefined> {
+    const series = this.series.get(id);
+    if (!series) return undefined;
+    
+    const updatedSeries = { ...series, ...updates };
+    this.series.set(id, updatedSeries);
+    return updatedSeries;
+  }
+
+  async deleteSeries(id: number): Promise<boolean> {
+    return this.series.delete(id);
   }
 
   // Book methods
@@ -605,6 +650,38 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount ?? 0) > 0;
   }
 
+  // Series methods
+  async getSeries(): Promise<Series[]> {
+    return await db.select().from(series);
+  }
+
+  async getSeriesById(id: number): Promise<Series | undefined> {
+    const [seriesData] = await db.select().from(series).where(eq(series.id, id));
+    return seriesData || undefined;
+  }
+
+  async createSeries(insertSeries: InsertSeries): Promise<Series> {
+    const [seriesData] = await db
+      .insert(series)
+      .values(insertSeries)
+      .returning();
+    return seriesData;
+  }
+
+  async updateSeries(id: number, updates: Partial<InsertSeries>): Promise<Series | undefined> {
+    const [seriesData] = await db
+      .update(series)
+      .set(updates)
+      .where(eq(series.id, id))
+      .returning();
+    return seriesData || undefined;
+  }
+
+  async deleteSeries(id: number): Promise<boolean> {
+    const result = await db.delete(series).where(eq(series.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
   // Book methods
   async getBooks(): Promise<BookWithDetails[]> {
     const booksData = await db
@@ -720,14 +797,22 @@ export class DatabaseStorage implements IStorage {
         title: works.title,
         categoryId: works.categoryId,
         copyrightDate: works.copyrightDate,
+        seriesId: works.seriesId,
+        seriesPosition: works.seriesPosition,
         category: {
           id: categories.id,
           name: categories.name,
           description: categories.description,
         },
+        series: {
+          id: series.id,
+          title: series.title,
+          notes: series.notes,
+        },
       })
       .from(works)
-      .leftJoin(categories, eq(works.categoryId, categories.id));
+      .leftJoin(categories, eq(works.categoryId, categories.id))
+      .leftJoin(series, eq(works.seriesId, series.id));
 
     // Get authors for each work
     const worksWithAuthors = await Promise.all(
@@ -750,7 +835,10 @@ export class DatabaseStorage implements IStorage {
           title: work.title,
           categoryId: work.categoryId,
           copyrightDate: work.copyrightDate,
+          seriesId: work.seriesId,
+          seriesPosition: work.seriesPosition,
           category: work.category?.id ? work.category : undefined,
+          series: work.series?.id ? work.series : undefined,
           authors: workAuthorsData,
         };
       })
@@ -766,14 +854,22 @@ export class DatabaseStorage implements IStorage {
         title: works.title,
         categoryId: works.categoryId,
         copyrightDate: works.copyrightDate,
+        seriesId: works.seriesId,
+        seriesPosition: works.seriesPosition,
         category: {
           id: categories.id,
           name: categories.name,
           description: categories.description,
         },
+        series: {
+          id: series.id,
+          title: series.title,
+          notes: series.notes,
+        },
       })
       .from(works)
       .leftJoin(categories, eq(works.categoryId, categories.id))
+      .leftJoin(series, eq(works.seriesId, series.id))
       .where(eq(works.id, id));
 
     if (!workData) return undefined;
@@ -842,7 +938,10 @@ export class DatabaseStorage implements IStorage {
           title: work.title,
           categoryId: work.categoryId,
           copyrightDate: work.copyrightDate,
+          seriesId: work.seriesId,
+          seriesPosition: work.seriesPosition,
           category: work.category?.id ? work.category : undefined,
+          series: work.series?.id ? work.series : undefined,
           authors: workAuthorsData,
         };
       })
