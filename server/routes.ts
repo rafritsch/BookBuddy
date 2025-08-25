@@ -5,6 +5,7 @@ import {
   insertAuthorSchema,
   insertCategorySchema,
   insertSeriesSchema,
+  insertWorkSchema,
   insertBookSchema,
   insertReadingSessionSchema
 } from "@shared/schema";
@@ -236,9 +237,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookData = insertBookSchema.parse(req.body);
       console.log("Parsed book data:", bookData);
       
-      // Convert empty publication date to null
+      // Convert empty publication date to undefined
       if (bookData.publicationDate === "") {
-        bookData.publicationDate = null;
+        bookData.publicationDate = undefined;
       }
       
       const book = await storage.createBook(bookData);
@@ -255,9 +256,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = parseInt(req.params.id);
       const bookData = insertBookSchema.partial().parse(req.body);
       
-      // Convert empty publication date to null
+      // Convert empty publication date to undefined
       if (bookData.publicationDate === "") {
-        bookData.publicationDate = null;
+        bookData.publicationDate = undefined;
       }
       
       const book = await storage.updateBook(id, bookData);
@@ -422,11 +423,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/works", async (req, res) => {
     try {
+      console.log("Work create request body:", req.body);
       const { authorIds, ...workData } = req.body;
-      const work = await storage.createWork(workData, authorIds || []);
+      
+      // Validate work data using schema
+      const validatedWorkData = insertWorkSchema.parse(workData);
+      console.log("Validated work data:", validatedWorkData);
+      
+      const work = await storage.createWork(validatedWorkData, authorIds || []);
+      console.log("Created work:", work);
       res.status(201).json(work);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid work data" });
+    } catch (error: any) {
+      console.error("Work creation error:", error);
+      if (error.name === 'ZodError') {
+        res.status(400).json({ 
+          message: "Invalid work data", 
+          errors: error.errors,
+          details: error.message 
+        });
+      } else {
+        res.status(400).json({ 
+          message: "Invalid work data", 
+          error: error instanceof Error ? error.message : 'Unknown error' 
+        });
+      }
     }
   });
 
@@ -434,13 +454,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const { authorIds, ...workData } = req.body;
-      const work = await storage.updateWork(id, workData, authorIds);
+      
+      // Validate work data using schema
+      const validatedWorkData = insertWorkSchema.partial().parse(workData);
+      
+      const work = await storage.updateWork(id, validatedWorkData, authorIds);
       if (!work) {
         return res.status(404).json({ message: "Work not found" });
       }
       res.json(work);
-    } catch (error) {
-      res.status(400).json({ message: "Invalid work data" });
+    } catch (error: any) {
+      console.error("Work update error:", error);
+      if (error.name === 'ZodError') {
+        res.status(400).json({ 
+          message: "Invalid work data", 
+          errors: error.errors,
+          details: error.message 
+        });
+      } else {
+        res.status(400).json({ 
+          message: "Invalid work data", 
+          error: error instanceof Error ? error.message : 'Unknown error' 
+        });
+      }
     }
   });
 
