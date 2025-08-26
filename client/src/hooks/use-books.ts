@@ -67,6 +67,21 @@ export function useUpdateBook() {
   });
 }
 
+export function useSearchBooksByWorkTitle(titlePrefix: string) {
+  return useQuery({
+    queryKey: ["/api/books/search", titlePrefix],
+    queryFn: async () => {
+      if (!titlePrefix.trim()) return [];
+      const response = await fetch(`/api/books/search?title=${encodeURIComponent(titlePrefix)}`, { 
+        credentials: "include" 
+      });
+      if (!response.ok) throw new Error("Failed to search books by work title");
+      return response.json() as Promise<BookWithDetails[]>;
+    },
+    enabled: !!titlePrefix.trim(),
+  });
+}
+
 export function useDeleteBook() {
   const queryClient = useQueryClient();
   

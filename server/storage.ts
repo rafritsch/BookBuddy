@@ -65,6 +65,7 @@ export interface IStorage {
   updateBook(id: number, book: Partial<InsertBook>): Promise<Book | undefined>;
   deleteBook(id: number): Promise<boolean>;
   searchBooks(query: string): Promise<BookWithDetails[]>;
+  searchBooksByWorkTitle(titlePrefix: string): Promise<BookWithDetails[]>;
 
   // Work methods
   getWorks(): Promise<WorkWithDetails[]>;
@@ -344,6 +345,13 @@ export class MemStorage implements IStorage {
       
       return false;
     });
+  }
+
+  async searchBooksByWorkTitle(titlePrefix: string): Promise<BookWithDetails[]> {
+    const books = await this.getBooks();
+    return books.filter(book => 
+      book.work?.title.toLowerCase().startsWith(titlePrefix.toLowerCase())
+    );
   }
 
   // Reading session methods
@@ -822,6 +830,13 @@ export class DatabaseStorage implements IStorage {
       
       return false;
     });
+  }
+
+  async searchBooksByWorkTitle(titlePrefix: string): Promise<BookWithDetails[]> {
+    const allBooks = await this.getBooks();
+    return allBooks.filter(book => 
+      book.work?.title.toLowerCase().startsWith(titlePrefix.toLowerCase())
+    );
   }
 
   // Work methods

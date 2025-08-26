@@ -1,29 +1,26 @@
 import { useState } from "react";
-import { Book, Edit, Trash2, Eye, Plus } from "lucide-react";
+import { Book, Edit, Trash2, Eye, Search } from "lucide-react";
 import TopBar from "@/components/layout/top-bar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBooks, useDeleteBook } from "@/hooks/use-books";
-import { useCategories } from "@/hooks/use-categories";
+import { useSearchBooksByWorkTitle, useDeleteBook } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
 import AddBookModal from "@/components/modals/add-book-modal";
 import EditBookModal from "@/components/modals/edit-book-modal";
 import type { BookWithDetails } from "@shared/schema";
 
 export default function Books() {
-  const [searchQuery, setSearchQuery] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingBook, setEditingBook] = useState<BookWithDetails | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("newest");
+  const [searchText, setSearchText] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: books, isLoading: booksLoading } = useBooks(searchQuery);
-  const { data: categories } = useCategories();
+  const { data: searchResults, isLoading: searchLoading } = useSearchBooksByWorkTitle(searchQuery);
   const deleteBookMutation = useDeleteBook();
   const { toast } = useToast();
 
@@ -55,181 +52,164 @@ export default function Books() {
     }
   };
 
-  // Filter and sort books
-  const filteredBooks = books?.filter(book => {
-    if (categoryFilter === "all") return true;
-    return book.work?.category?.name === categoryFilter;
-  }) || [];
+  const handleSearch = () => {
+    setSearchQuery(searchText.trim());
+  };
 
-  const sortedBooks = [...filteredBooks].sort((a, b) => {
-    switch (sortBy) {
-      case "title":
-        const titleA = a.work?.title || "";
-        const titleB = b.work?.title || "";
-        return titleA.localeCompare(titleB);
-      case "author":
-        const authorA = a.work?.authors?.[0] ? `${a.work.authors[0].firstName} ${a.work.authors[0].lastName}` : "";
-        const authorB = b.work?.authors?.[0] ? `${b.work.authors[0].firstName} ${b.work.authors[0].lastName}` : "";
-        return authorA.localeCompare(authorB);
-      case "oldest":
-        return a.id - b.id;
-      case "newest":
-      default:
-        return b.id - a.id;
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch();
     }
-  });
+  };
 
   return (
     <>
       <TopBar 
         title="Books" 
         breadcrumb={["Books"]}
-        onSearch={setSearchQuery}
         onAddNew={() => setShowAddModal(true)}
+        showAddButton={true}
       />
 
       <div className="p-8">
         <Card>
           <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle>All Books</CardTitle>
-              <div className="flex items-center space-x-4">
-                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue placeholder="All Categories" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
-                    {categories?.map((category) => (
-                      <SelectItem key={category.id} value={category.name}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                
-                <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="newest">Newest First</SelectItem>
-                    <SelectItem value="oldest">Oldest First</SelectItem>
-                    <SelectItem value="title">Title A-Z</SelectItem>
-                    <SelectItem value="author">Author A-Z</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            <CardTitle>Books</CardTitle>
           </CardHeader>
           <CardContent>
-            {booksLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 10 }).map((_, i) => (
-                  <Skeleton key={i} className="h-16 w-full" />
-                ))}
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Book</TableHead>
-                    <TableHead>Author</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>ISBN</TableHead>
-                    <TableHead>Publication Year</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sortedBooks.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                        {searchQuery ? "No books found matching your search." : "No books found. Add your first book to get started!"}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    sortedBooks.map((book) => (
-                      <TableRow key={book.id} className="hover:bg-accent">
-                        <TableCell>
-                          <div className="flex items-center space-x-3">
-                            <div className="w-10 h-12 bg-muted rounded flex items-center justify-center">
-                              <Book className="w-4 h-4 text-muted-foreground" />
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium">{book.work?.title || "Unknown Title"}</p>
-                              {book.description && (
-                                <p className="text-xs text-muted-foreground line-clamp-1">
-                                  {book.description}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {book.work?.authors && book.work.authors.length > 0 ? (
-                            book.work.authors.map(author => `${author.firstName} ${author.lastName}`).join(", ")
-                          ) : (
-                            "Unknown Author"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {book.work?.category && (
-                            <Badge variant="secondary">
-                              {book.work.category.name}
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">
-                            {book.type || "Full Size"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
-                          {book.location || "—"}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground font-mono text-xs">
-                          {book.isbn || "—"}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {book.publicationDate || "—"}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center space-x-2">
-                            <Button 
-                              size="sm" 
-                              variant="ghost" 
-                              className="text-primary hover:text-primary/80"
-                              onClick={() => handleViewBook(book)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              variant="ghost" 
-                              className="text-muted-foreground hover:text-foreground"
-                              onClick={() => handleEditBook(book)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              variant="ghost" 
-                              className="text-muted-foreground hover:text-destructive"
-                              onClick={() => handleDeleteBook(book.id, book.work?.title || "this book")}
-                              disabled={deleteBookMutation.isPending}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
+            <div className="flex items-center space-x-4 mb-6">
+              <Input
+                placeholder="Enter work title to search..."
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onKeyPress={handleKeyPress}
+                className="flex-1"
+              />
+              <Button onClick={handleSearch} disabled={!searchText.trim()}>
+                <Search className="w-4 h-4 mr-2" />
+                Search
+              </Button>
+            </div>
+
+            {searchQuery && (
+              <>
+                {searchLoading ? (
+                  <div className="space-y-2">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <Skeleton key={i} className="h-16 w-full" />
+                    ))}
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Book</TableHead>
+                        <TableHead>Author</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Location</TableHead>
+                        <TableHead>ISBN</TableHead>
+                        <TableHead>Publication Year</TableHead>
+                        <TableHead>Actions</TableHead>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {searchResults?.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                            No books found with work title starting with "{searchQuery}".
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        searchResults?.map((book) => (
+                          <TableRow key={book.id} className="hover:bg-accent">
+                            <TableCell>
+                              <div className="flex items-center space-x-3">
+                                <div className="w-10 h-12 bg-muted rounded flex items-center justify-center">
+                                  <Book className="w-4 h-4 text-muted-foreground" />
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium">{book.work?.title || "Unknown Title"}</p>
+                                  {book.description && (
+                                    <p className="text-xs text-muted-foreground line-clamp-1">
+                                      {book.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {book.work?.authors && book.work.authors.length > 0 ? (
+                                book.work.authors.map(author => `${author.firstName} ${author.lastName}`).join(", ")
+                              ) : (
+                                "Unknown Author"
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {book.work?.category && (
+                                <Badge variant="secondary">
+                                  {book.work.category.name}
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">
+                                {book.type || "Full Size"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground text-sm">
+                              {book.location || "—"}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground font-mono text-xs">
+                              {book.isbn || "—"}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {book.publicationDate || "—"}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  className="text-primary hover:text-primary/80"
+                                  onClick={() => handleViewBook(book)}
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  className="text-muted-foreground hover:text-foreground"
+                                  onClick={() => handleEditBook(book)}
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  className="text-muted-foreground hover:text-destructive"
+                                  onClick={() => handleDeleteBook(book.id, book.work?.title || "this book")}
+                                  disabled={deleteBookMutation.isPending}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                )}
+              </>
+            )}
+
+            {!searchQuery && (
+              <div className="text-center py-12 text-muted-foreground">
+                <Book className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p className="text-lg font-medium mb-2">Search for Books</p>
+                <p>Enter a work title prefix in the search box above to find books.</p>
+              </div>
             )}
           </CardContent>
         </Card>
