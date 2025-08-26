@@ -50,6 +50,21 @@ export function useCreateWork() {
   });
 }
 
+export function useSearchWorks(titlePrefix: string) {
+  return useQuery({
+    queryKey: ["/api/works/search", titlePrefix],
+    queryFn: async () => {
+      if (!titlePrefix.trim()) return [];
+      const response = await fetch(`/api/works/search?title=${encodeURIComponent(titlePrefix)}`, { 
+        credentials: "include" 
+      });
+      if (!response.ok) throw new Error("Failed to search works");
+      return response.json() as Promise<WorkWithDetails[]>;
+    },
+    enabled: !!titlePrefix.trim(),
+  });
+}
+
 export function useUpdateWork() {
   const queryClient = useQueryClient();
   

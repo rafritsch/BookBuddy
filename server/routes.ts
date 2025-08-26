@@ -411,6 +411,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/works/search", async (req, res) => {
+    try {
+      const { title } = req.query;
+      if (!title || typeof title !== 'string') {
+        return res.status(400).json({ message: "title query parameter is required" });
+      }
+      const works = await storage.searchWorksByTitle(title);
+      res.json(works);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to search works" });
+    }
+  });
+
   app.get("/api/authors/:id/works", async (req, res) => {
     try {
       const authorId = parseInt(req.params.id);

@@ -70,6 +70,7 @@ export interface IStorage {
   getWorks(): Promise<WorkWithDetails[]>;
   getWork(id: number): Promise<WorkWithDetails | undefined>;
   getWorksByAuthor(authorId: number): Promise<WorkWithDetails[]>;
+  searchWorksByTitle(titlePrefix: string): Promise<WorkWithDetails[]>;
   createWork(work: InsertWork, authorIds: number[]): Promise<Work>;
   updateWork(id: number, work: Partial<InsertWork>, authorIds?: number[]): Promise<Work | undefined>;
   deleteWork(id: number): Promise<boolean>;
@@ -455,6 +456,13 @@ export class MemStorage implements IStorage {
       const bDate = b.copyrightDate || '';
       return aDate.localeCompare(bDate);
     });
+  }
+
+  async searchWorksByTitle(titlePrefix: string): Promise<WorkWithDetails[]> {
+    const allWorks = await this.getWorks();
+    return allWorks.filter(work => 
+      work.title.toLowerCase().startsWith(titlePrefix.toLowerCase())
+    );
   }
 
   async createWork(insertWork: InsertWork, authorIds: number[]): Promise<Work> {
@@ -956,6 +964,65 @@ export class DatabaseStorage implements IStorage {
       .orderBy(works.title, works.copyrightDate);
 
     // Get all authors for each work (not just the filtered author)
+    const worksWithAuthors = await Promise.all(
+      worksData.map(async (work) => {
+        const workAuthorsData = await db
+          .select({
+            id: authors.id,
+            firstName: authors.firstName,
+            lastName: authors.lastName,
+            middleName: authors.middleName,
+            extra: authors.extra,
+            comments: authors.comments,
+          })
+          .from(workAuthors)
+          .innerJoin(authors, eq(workAuthors.authorId, authors.id))
+          .where(eq(workAuthors.workId, work.id));
+
+        return {
+          id: work.id,
+          title: work.title,
+          categoryId: work.categoryId,
+          copyrightDate: work.copyrightDate,
+          seriesId: work.seriesId,
+          seriesPosition: work.seriesPosition,
+          category: work.category?.id ? work.category : undefined,
+          series: work.series?.id ? work.series : undefined,
+          authors: workAuthorsData,
+        };
+      })
+    );
+
+    return worksWithAuthors;
+  }
+
+  async searchWorksByTitle(titlePrefix: string): Promise<WorkWithDetails[]> {
+    const worksData = await db
+      .select({
+        id: works.id,
+        title: works.title,
+        categoryId: works.categoryId,
+        copyrightDate: works.copyrightDate,
+        seriesId: works.seriesId,
+        seriesPosition: works.seriesPosition,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+        },
+        series: {
+          id: series.id,
+          title: series.title,
+          notes: series.notes,
+        },
+      })
+      .from(works)
+      .leftJoin(categories, eq(works.categoryId, categories.id))
+      .leftJoin(series, eq(works.seriesId, series.id))
+      .where(sql`${works.title} ILIKE ${titlePrefix + '%'}`)
+      .orderBy(works.title);
+
+    // Get all authors for each work
     const worksWithAuthors = await Promise.all(
       worksData.map(async (work) => {
         const workAuthorsData = await db
