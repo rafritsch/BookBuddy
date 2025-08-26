@@ -580,28 +580,41 @@ export class DatabaseStorage implements IStorage {
 
     // Create complete author object with updates
     const updatedAuthor = {
-      firstName: updates.firstName ?? currentAuthor.firstName,
-      lastName: updates.lastName ?? currentAuthor.lastName,
-      middleName: updates.middleName ?? currentAuthor.middleName ?? '',
-      extra: updates.extra ?? currentAuthor.extra ?? '',
-      comments: updates.comments ?? currentAuthor.comments,
+      firstName: updates.firstName !== undefined ? updates.firstName : currentAuthor.firstName,
+      lastName: updates.lastName !== undefined ? updates.lastName : currentAuthor.lastName,
+      middleName: updates.middleName !== undefined ? updates.middleName : currentAuthor.middleName,
+      extra: updates.extra !== undefined ? updates.extra : currentAuthor.extra,
+      comments: updates.comments !== undefined ? updates.comments : currentAuthor.comments,
     };
 
-    // Check for duplicate name combination (excluding current author)
-    const existing = await db
-      .select()
-      .from(authors)
-      .where(
-        and(
-          eq(authors.firstName, updatedAuthor.firstName),
-          eq(authors.lastName, updatedAuthor.lastName),
-          eq(authors.middleName, updatedAuthor.middleName),
-          eq(authors.extra, updatedAuthor.extra),
-          ne(authors.id, id)
-        )
-      );
+    // Normalize empty values to empty strings for comparison
+    const normalizeString = (str: string | null | undefined): string => (str || '').trim();
+    
+    const normalizedUpdated = {
+      firstName: normalizeString(updatedAuthor.firstName),
+      lastName: normalizeString(updatedAuthor.lastName),
+      middleName: normalizeString(updatedAuthor.middleName),
+      extra: normalizeString(updatedAuthor.extra)
+    };
 
-    if (existing.length > 0) {
+    // Get all existing authors (excluding current) and check for duplicates
+    const allAuthors = await db.select().from(authors).where(ne(authors.id, id));
+    
+    const isDuplicate = allAuthors.some(existing => {
+      const normalizedExisting = {
+        firstName: normalizeString(existing.firstName),
+        lastName: normalizeString(existing.lastName),
+        middleName: normalizeString(existing.middleName),
+        extra: normalizeString(existing.extra)
+      };
+      
+      return normalizedExisting.firstName === normalizedUpdated.firstName &&
+             normalizedExisting.lastName === normalizedUpdated.lastName &&
+             normalizedExisting.middleName === normalizedUpdated.middleName &&
+             normalizedExisting.extra === normalizedUpdated.extra;
+    });
+
+    if (isDuplicate) {
       throw new Error('An author with this name combination already exists');
     }
 
