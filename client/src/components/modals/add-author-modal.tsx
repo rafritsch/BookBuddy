@@ -104,7 +104,7 @@ export default function AddAuthorModal({ isOpen, onClose, onAuthorCreated }: Add
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>First Name *</FormLabel>
+                  <FormLabel>First Name</FormLabel>
                   <FormControl>
                     <Input placeholder="Enter first name" {...field} />
                   </FormControl>

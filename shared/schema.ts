@@ -63,7 +63,7 @@ export const readingSessions = pgTable("reading_sessions", {
 export const insertAuthorSchema = createInsertSchema(authors).omit({
   id: true,
 }).extend({
-  firstName: z.string().min(1, "First name is required").max(30, "First name must be 30 characters or less"),
+  firstName: z.string().max(30, "First name must be 30 characters or less").optional(),
   lastName: z.string().min(1, "Last name is required").max(30, "Last name must be 30 characters or less"),
   middleName: z.string().max(30, "Middle name must be 30 characters or less").optional(),
   extra: z.string().max(30, "Extra must be 30 characters or less").optional(),
