@@ -45,6 +45,7 @@ export function useStats() {
         totalAuthors: number;
         currentlyReading: number;
         booksRead: number;
+        booksByType: { [key: string]: number };
       }>;
     },
   });

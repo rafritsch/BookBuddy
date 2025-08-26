@@ -893,7 +893,10 @@ export class DatabaseStorage implements IStorage {
       title: workData.title,
       categoryId: workData.categoryId,
       copyrightDate: workData.copyrightDate,
+      seriesId: workData.seriesId,
+      seriesPosition: workData.seriesPosition,
       category: workData.category?.id ? workData.category : undefined,
+      series: workData.series?.id ? workData.series : undefined,
       authors: workAuthorsData,
     };
   }
@@ -905,14 +908,22 @@ export class DatabaseStorage implements IStorage {
         title: works.title,
         categoryId: works.categoryId,
         copyrightDate: works.copyrightDate,
+        seriesId: works.seriesId,
+        seriesPosition: works.seriesPosition,
         category: {
           id: categories.id,
           name: categories.name,
           description: categories.description,
         },
+        series: {
+          id: series.id,
+          title: series.title,
+          notes: series.notes,
+        },
       })
       .from(works)
       .leftJoin(categories, eq(works.categoryId, categories.id))
+      .leftJoin(series, eq(works.seriesId, series.id))
       .innerJoin(workAuthors, eq(works.id, workAuthors.workId))
       .where(eq(workAuthors.authorId, authorId))
       .orderBy(works.title, works.copyrightDate);
@@ -1139,6 +1150,7 @@ export class DatabaseStorage implements IStorage {
     totalAuthors: number;
     currentlyReading: number;
     booksRead: number;
+    booksByType: { [key: string]: number };
   }> {
     const [totalBooks] = await db.select({ count: sql<number>`COUNT(*)` }).from(books);
     const [totalAuthors] = await db.select({ count: sql<number>`COUNT(*)` }).from(authors);
@@ -1151,11 +1163,26 @@ export class DatabaseStorage implements IStorage {
       .from(readingSessions)
       .where(eq(readingSessions.isCompleted, true));
 
+    // Get books by type
+    const booksByTypeResults = await db
+      .select({ 
+        type: books.type, 
+        count: sql<number>`COUNT(*)` 
+      })
+      .from(books)
+      .groupBy(books.type);
+
+    const booksByType: { [key: string]: number } = {};
+    booksByTypeResults.forEach(result => {
+      booksByType[result.type] = result.count;
+    });
+
     return {
       totalBooks: totalBooks.count,
       totalAuthors: totalAuthors.count,
       currentlyReading: currentlyReading.count,
       booksRead: booksRead.count,
+      booksByType,
     };
   }
 }

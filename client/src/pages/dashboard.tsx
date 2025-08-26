@@ -40,14 +40,35 @@ export default function Dashboard() {
             ))
           ) : (
             <>
-              <StatsCard
-                title="Total Books"
-                value={stats?.totalBooks || 0}
-                change={`+${Math.floor((stats?.totalBooks || 0) * 0.1)} this month`}
-                changeType="positive"
-                icon={Book}
-                iconBgColor="bg-primary/10"
-              />
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Books by Type</CardTitle>
+                  <Book className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {stats?.booksByType && Object.keys(stats.booksByType).length > 0 ? (
+                      Object.entries(stats.booksByType)
+                        .sort(([, a], [, b]) => b - a)
+                        .slice(0, 4)
+                        .map(([type, count]) => (
+                          <div key={type} className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">{type}</span>
+                            <span className="font-medium">{count}</span>
+                          </div>
+                        ))
+                    ) : (
+                      <div className="text-sm text-muted-foreground">No books added yet</div>
+                    )}
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between text-sm font-medium">
+                        <span>Total</span>
+                        <span>{stats?.totalBooks || 0}</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
               <StatsCard
                 title="Authors"
                 value={stats?.totalAuthors || 0}
