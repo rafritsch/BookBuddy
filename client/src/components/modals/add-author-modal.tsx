@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertAuthorSchema } from "@shared/schema";
-import type { InsertAuthor } from "@shared/schema";
+import type { InsertAuthor, Author } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -27,9 +27,10 @@ import ErrorDialog from "@/components/ui/error-dialog";
 interface AddAuthorModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onAuthorCreated?: (author: Author) => void;
 }
 
-export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps) {
+export default function AddAuthorModal({ isOpen, onClose, onAuthorCreated }: AddAuthorModalProps) {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [showErrorDialog, setShowErrorDialog] = useState(false);
   const createAuthorMutation = useCreateAuthor();
@@ -48,13 +49,18 @@ export default function AddAuthorModal({ isOpen, onClose }: AddAuthorModalProps)
 
   const onSubmit = async (data: InsertAuthor) => {
     try {
-      await createAuthorMutation.mutateAsync(data);
+      const newAuthor = await createAuthorMutation.mutateAsync(data);
       toast({
         title: "Success",
         description: "Author added successfully",
       });
       form.reset();
       onClose();
+      
+      // Call the callback with the newly created author
+      if (onAuthorCreated && newAuthor) {
+        onAuthorCreated(newAuthor);
+      }
     } catch (error: any) {
       // Check if this is a duplicate author error
       if (error?.message?.includes("already exists")) {

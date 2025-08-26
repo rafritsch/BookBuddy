@@ -26,6 +26,12 @@ export default function Authors() {
     setShowEditModal(true);
   };
 
+  const handleAuthorCreated = (newAuthor: Author) => {
+    // Open the edit modal for the newly created author
+    setEditingAuthor(newAuthor);
+    setShowEditModal(true);
+  };
+
   const handleDeleteAuthor = async (id: number, author: Author) => {
     const name = formatAuthorName(author);
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
@@ -133,7 +139,8 @@ export default function Authors() {
 
       <AddAuthorModal 
         isOpen={showAddModal} 
-        onClose={() => setShowAddModal(false)} 
+        onClose={() => setShowAddModal(false)}
+        onAuthorCreated={handleAuthorCreated}
       />
       <EditAuthorModal 
         author={editingAuthor}
