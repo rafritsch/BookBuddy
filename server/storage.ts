@@ -648,9 +648,27 @@ export class DatabaseStorage implements IStorage {
       throw new Error('An author with this name combination already exists');
     }
 
+    // Convert empty strings to null for database storage
+    const dbUpdates: Partial<InsertAuthor> = {};
+    if (updates.firstName !== undefined) {
+      dbUpdates.firstName = updates.firstName.trim() === '' ? null : updates.firstName;
+    }
+    if (updates.lastName !== undefined) {
+      dbUpdates.lastName = updates.lastName;
+    }
+    if (updates.middleName !== undefined) {
+      dbUpdates.middleName = updates.middleName.trim() === '' ? null : updates.middleName;
+    }
+    if (updates.extra !== undefined) {
+      dbUpdates.extra = updates.extra.trim() === '' ? null : updates.extra;
+    }
+    if (updates.comments !== undefined) {
+      dbUpdates.comments = updates.comments.trim() === '' ? null : updates.comments;
+    }
+
     const [author] = await db
       .update(authors)
-      .set(updates)
+      .set(dbUpdates)
       .where(eq(authors.id, id))
       .returning();
     return author || undefined;
