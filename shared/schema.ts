@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export const authors = pgTable("authors", {
   id: serial("id").primaryKey(),
-  firstName: text("first_name").notNull(),
+  firstName: text("first_name"),
   lastName: text("last_name").notNull(),
   middleName: text("middle_name"),
   extra: text("extra"),
