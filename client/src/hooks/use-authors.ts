@@ -54,6 +54,21 @@ export function useUpdateAuthor() {
   });
 }
 
+export function useSearchAuthors(lastNamePrefix: string) {
+  return useQuery({
+    queryKey: ["/api/authors/search", lastNamePrefix],
+    queryFn: async () => {
+      if (!lastNamePrefix.trim()) return [];
+      const response = await fetch(`/api/authors/search?lastName=${encodeURIComponent(lastNamePrefix)}`, { 
+        credentials: "include" 
+      });
+      if (!response.ok) throw new Error("Failed to search authors");
+      return response.json() as Promise<Author[]>;
+    },
+    enabled: !!lastNamePrefix.trim(),
+  });
+}
+
 export function useDeleteAuthor() {
   const queryClient = useQueryClient();
   

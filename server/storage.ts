@@ -38,6 +38,7 @@ export interface IStorage {
   // Author methods
   getAuthors(): Promise<Author[]>;
   getAuthor(id: number): Promise<Author | undefined>;
+  searchAuthorsByLastName(lastNamePrefix: string): Promise<Author[]>;
   createAuthor(author: InsertAuthor): Promise<Author>;
   updateAuthor(id: number, author: Partial<InsertAuthor>): Promise<Author | undefined>;
   deleteAuthor(id: number): Promise<boolean>;
@@ -179,6 +180,13 @@ export class MemStorage implements IStorage {
     const updatedAuthor = { ...author, ...updates };
     this.authors.set(id, updatedAuthor);
     return updatedAuthor;
+  }
+
+  async searchAuthorsByLastName(lastNamePrefix: string): Promise<Author[]> {
+    const allAuthors = Array.from(this.authors.values());
+    return allAuthors.filter(author => 
+      author.lastName.toLowerCase().startsWith(lastNamePrefix.toLowerCase())
+    );
   }
 
   async deleteAuthor(id: number): Promise<boolean> {
@@ -530,6 +538,12 @@ export class DatabaseStorage implements IStorage {
   async getAuthor(id: number): Promise<Author | undefined> {
     const [author] = await db.select().from(authors).where(eq(authors.id, id));
     return author || undefined;
+  }
+
+  async searchAuthorsByLastName(lastNamePrefix: string): Promise<Author[]> {
+    return await db.select().from(authors).where(
+      sql`${authors.lastName} ILIKE ${lastNamePrefix + '%'}`
+    );
   }
 
   async createAuthor(insertAuthor: InsertAuthor): Promise<Author> {

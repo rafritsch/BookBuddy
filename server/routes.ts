@@ -21,6 +21,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/authors/search", async (req, res) => {
+    try {
+      const { lastName } = req.query;
+      if (!lastName || typeof lastName !== 'string') {
+        return res.status(400).json({ message: "lastName query parameter is required" });
+      }
+      const authors = await storage.searchAuthorsByLastName(lastName);
+      res.json(authors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to search authors" });
+    }
+  });
+
   app.get("/api/authors/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
