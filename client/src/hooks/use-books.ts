@@ -45,9 +45,10 @@ export function useCreateBook() {
       const response = await apiRequest("POST", "/api/books", book);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/works", variables.workId, "books"] });
     },
   });
 }
@@ -91,6 +92,7 @@ export function useDeleteBook() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/works"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
   });
