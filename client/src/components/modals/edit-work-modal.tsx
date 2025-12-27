@@ -382,6 +382,12 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
                                 <span className="text-sm text-muted-foreground">{book.location}</span>
                               </>
                             )}
+                            {book.description && (
+                              <>
+                                <span className="text-muted-foreground">•</span>
+                                <span className="text-sm text-muted-foreground">{book.description}</span>
+                              </>
+                            )}
                           </div>
                         </div>
                         <Edit className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
