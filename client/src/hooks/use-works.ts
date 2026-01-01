@@ -76,6 +76,7 @@ export function useUpdateWork() {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/works"] });
       queryClient.invalidateQueries({ queryKey: ["/api/works", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/authors"] });
     },
   });
 }
