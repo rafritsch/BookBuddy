@@ -272,6 +272,10 @@ export default function EditAuthorModal({ isOpen, onClose, author }: EditAuthorM
         author={author}
         isOpen={showAddWorkModal}
         onClose={() => setShowAddWorkModal(false)}
+        onWorkCreated={(work) => {
+          setEditingWork(work);
+          setShowEditWorkModal(true);
+        }}
       />
       
       <EditWorkModal

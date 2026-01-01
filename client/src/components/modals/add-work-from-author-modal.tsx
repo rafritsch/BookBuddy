@@ -7,7 +7,7 @@ import { useSeries } from "@/hooks/use-series";
 import { useCreateWork } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { insertWorkSchema, type InsertWork, formatAuthorName, type Author } from "@shared/schema";
+import { insertWorkSchema, type InsertWork, formatAuthorName, type Author, type WorkWithDetails } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -38,9 +38,10 @@ interface AddWorkFromAuthorModalProps {
   author: Author | null;
   isOpen: boolean;
   onClose: () => void;
+  onWorkCreated?: (work: WorkWithDetails) => void;
 }
 
-export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddWorkFromAuthorModalProps) {
+export default function AddWorkFromAuthorModal({ author, isOpen, onClose, onWorkCreated }: AddWorkFromAuthorModalProps) {
   const { data: categories } = useCategories();
   const { data: series } = useSeries();
   const createWorkMutation = useCreateWork();
@@ -78,6 +79,8 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
         throw new Error('Failed to create work');
       }
       
+      const createdWork = await response.json();
+      
       toast({
         title: "Success",
         description: "Work created successfully with author assigned",
@@ -97,6 +100,11 @@ export default function AddWorkFromAuthorModal({ author, isOpen, onClose }: AddW
         seriesPosition: null,
       });
       onClose();
+      
+      // Open the edit work modal with the newly created work
+      if (onWorkCreated && createdWork) {
+        onWorkCreated(createdWork);
+      }
     } catch (error) {
       toast({
         title: "Error",
