@@ -180,6 +180,7 @@ export default function Authors() {
         isOpen={showAddModal} 
         onClose={() => setShowAddModal(false)}
         onAuthorCreated={handleAuthorCreated}
+        defaultLastName={searchText.trim()}
       />
       <EditAuthorModal 
         author={editingAuthor}

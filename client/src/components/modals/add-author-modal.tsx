@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertAuthorSchema } from "@shared/schema";
@@ -28,9 +28,10 @@ interface AddAuthorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAuthorCreated?: (author: Author) => void;
+  defaultLastName?: string;
 }
 
-export default function AddAuthorModal({ isOpen, onClose, onAuthorCreated }: AddAuthorModalProps) {
+export default function AddAuthorModal({ isOpen, onClose, onAuthorCreated, defaultLastName = "" }: AddAuthorModalProps) {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [showErrorDialog, setShowErrorDialog] = useState(false);
   const createAuthorMutation = useCreateAuthor();
@@ -40,12 +41,18 @@ export default function AddAuthorModal({ isOpen, onClose, onAuthorCreated }: Add
     resolver: zodResolver(insertAuthorSchema),
     defaultValues: {
       firstName: "",
-      lastName: "",
+      lastName: defaultLastName,
       middleName: "",
       extra: "",
       comments: "",
     },
   });
+
+  useEffect(() => {
+    if (isOpen) {
+      form.setValue("lastName", defaultLastName);
+    }
+  }, [isOpen, defaultLastName, form]);
 
   const onSubmit = async (data: InsertAuthor) => {
     try {
