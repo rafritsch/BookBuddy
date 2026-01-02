@@ -1,8 +1,9 @@
-import React from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateBook } from "@/hooks/use-books";
 import { useToast } from "@/hooks/use-toast";
+import { useBookDefaults } from "@/contexts/book-defaults-context";
 import { insertBookSchema, type InsertBook, type WorkWithDetails, formatAuthorName, bookTypes } from "@shared/schema";
 import {
   Dialog,
@@ -39,6 +40,7 @@ interface AddBookFromWorkModalProps {
 export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookFromWorkModalProps) {
   const createBookMutation = useCreateBook();
   const { toast } = useToast();
+  const { defaultLocation, defaultType } = useBookDefaults();
 
   const form = useForm<InsertBook>({
     resolver: zodResolver(insertBookSchema),
@@ -46,18 +48,24 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
       isbn: "",
       publicationDate: "",
       description: "",
-      location: "",
-      type: "Full Size",
+      location: defaultLocation,
+      type: defaultType,
       workId: work?.id || 0,
     },
   });
 
-  // Update form workId when work changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (work) {
       form.setValue("workId", work.id);
     }
   }, [work, form]);
+
+  useEffect(() => {
+    if (isOpen) {
+      form.setValue("location", defaultLocation);
+      form.setValue("type", defaultType);
+    }
+  }, [isOpen, defaultLocation, defaultType, form]);
 
   const onSubmit = async (data: InsertBook) => {
     if (!work) return;
@@ -72,8 +80,8 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
         isbn: "",
         publicationDate: "", 
         description: "",
-        location: "",
-        type: "Full Size",
+        location: defaultLocation,
+        type: defaultType,
         workId: work.id,
       });
       onClose();

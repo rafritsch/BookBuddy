@@ -6,7 +6,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useReadingSessions, useStats } from "@/hooks/use-reading-sessions";
+import { useBookDefaults } from "@/contexts/book-defaults-context";
+import { bookTypes } from "@shared/schema";
 import AddBookModal from "@/components/modals/add-book-modal";
 import AddAuthorModal from "@/components/modals/add-author-modal";
 import AddReadingSessionModal from "@/components/modals/add-reading-session-modal";
@@ -18,6 +29,7 @@ export default function Dashboard() {
 
   const { data: stats, isLoading: statsLoading } = useStats();
   const { data: currentSessions, isLoading: sessionsLoading } = useReadingSessions(undefined, true);
+  const { defaultLocation, defaultType, setDefaultLocation, setDefaultType } = useBookDefaults();
 
   return (
     <>
@@ -98,6 +110,46 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Book Defaults */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Book Defaults</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="defaultLocation" data-testid="label-default-location">Default Location</Label>
+                  <Input
+                    id="defaultLocation"
+                    data-testid="input-default-location"
+                    placeholder="e.g., Unit: 25 Shelf: 4"
+                    value={defaultLocation}
+                    onChange={(e) => setDefaultLocation(e.target.value)}
+                    maxLength={80}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="defaultType" data-testid="label-default-type">Default Type</Label>
+                  <Select
+                    value={defaultType}
+                    onValueChange={(value) => setDefaultType(value as typeof bookTypes[number])}
+                  >
+                    <SelectTrigger id="defaultType" data-testid="select-default-type">
+                      <SelectValue placeholder="Select default book type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {bookTypes.map((type) => (
+                        <SelectItem key={type} value={type} data-testid={`option-type-${type}`}>
+                          {type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Reading Activity & Quick Actions */}
           <div className="space-y-6">
             {/* Reading Activity */}

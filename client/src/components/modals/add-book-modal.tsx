@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertBookSchema, formatAuthorName, bookTypes } from "@shared/schema";
@@ -29,6 +30,7 @@ import {
 import { useCreateBook } from "@/hooks/use-books";
 import { useWorks } from "@/hooks/use-works";
 import { useToast } from "@/hooks/use-toast";
+import { useBookDefaults } from "@/contexts/book-defaults-context";
 
 interface AddBookModalProps {
   isOpen: boolean;
@@ -39,6 +41,7 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
   const createBookMutation = useCreateBook();
   const { data: works } = useWorks();
   const { toast } = useToast();
+  const { defaultLocation, defaultType } = useBookDefaults();
 
   const form = useForm<InsertBook>({
     resolver: zodResolver(insertBookSchema),
@@ -46,11 +49,18 @@ export default function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       isbn: "",
       publicationDate: "",
       description: "",
-      location: "",
-      type: "Full Size",
+      location: defaultLocation,
+      type: defaultType,
       workId: 0,
     },
   });
+
+  useEffect(() => {
+    if (isOpen) {
+      form.setValue("location", defaultLocation);
+      form.setValue("type", defaultType);
+    }
+  }, [isOpen, defaultLocation, defaultType, form]);
 
   const onSubmit = async (data: InsertBook) => {
     try {
