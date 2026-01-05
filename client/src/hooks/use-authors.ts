@@ -34,6 +34,7 @@ export function useCreateAuthor() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/authors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/authors/search"], exact: false });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
   });
@@ -50,6 +51,7 @@ export function useUpdateAuthor() {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/authors"] });
       queryClient.invalidateQueries({ queryKey: ["/api/authors", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/authors/search"], exact: false });
     },
   });
 }
@@ -78,6 +80,7 @@ export function useDeleteAuthor() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/authors"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/authors/search"], exact: false });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
   });
