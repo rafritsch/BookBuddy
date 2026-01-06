@@ -135,12 +135,12 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="isbn"
+              name="publicationDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>ISBN (Optional)</FormLabel>
+                  <FormLabel>Publication Year</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter ISBN" {...field} value={field.value || ""} />
+                    <Input placeholder="YYYY" maxLength={4} {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -149,12 +149,12 @@ export default function AddBookFromWorkModal({ work, isOpen, onClose }: AddBookF
 
             <FormField
               control={form.control}
-              name="publicationDate"
+              name="isbn"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Publication Year</FormLabel>
+                  <FormLabel>ISBN (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="YYYY" maxLength={4} {...field} value={field.value || ""} />
+                    <Input placeholder="Enter ISBN" {...field} value={field.value || ""} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
