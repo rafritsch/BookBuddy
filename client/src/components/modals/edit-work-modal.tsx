@@ -361,13 +361,13 @@ export default function EditWorkModal({ work, isOpen, onClose, onAddBook }: Edit
             <div>
               <FormLabel>Books ({workBooks?.length || 0})</FormLabel>
               <p className="text-sm text-muted-foreground mt-1">
-                Books currently matching this work (up to 3 displayed)
+                Books currently matching this work
               </p>
               
               {workBooks && workBooks.length > 0 ? (
-                <ScrollArea className="h-24 w-full border rounded-md mt-2">
+                <ScrollArea className="h-32 w-full border rounded-md mt-2">
                   <div className="p-2 space-y-2">
-                    {workBooks.slice(0, 3).map((book) => (
+                    {workBooks.map((book) => (
                       <div
                         key={book.id}
                         className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 cursor-pointer group"
